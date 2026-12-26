@@ -1,0 +1,231 @@
+<div class="min-h-screen flex flex-col bg-canvas text-ink-2">
+  <!-- Compact Single-Row Top Bar: Icon+Name (Left) · Slide Indicator (Center) · Theme+Menu (Right) -->
+  <header class="sticky top-0 z-30 bg-masthead/95 backdrop-blur-md text-masthead-ink border-b border-hairline">
+    <div class="max-w-[1280px] mx-auto px-3 sm:px-5 h-[50px] grid grid-cols-[1fr_auto_1fr] items-center gap-2">
+      <!-- Top Left: Icon + Name -->
+      <a
+        routerLink="/"
+        class="inline-flex items-center gap-2 font-display text-[13px] sm:text-[15px] tracking-tight text-masthead-ink whitespace-nowrap justify-self-start focus-visible:outline-2 focus-visible:outline-masthead-accent focus-visible:outline-offset-2 rounded-lg"
+        (click)="closeMenu()"
+      >
+        <svg
+          width="22"
+          height="22"
+          viewBox="0 0 28 28"
+          fill="none"
+          aria-hidden="true"
+          class="shrink-0"
+        >
+          <rect
+            width="28"
+            height="28"
+            rx="7"
+            [attr.fill]="theme.mode() === 'dark' ? '#f4f4f5' : '#111111'"
+          />
+          <line
+            x1="6"
+            y1="14"
+            x2="22"
+            y2="14"
+            [attr.stroke]="theme.mode() === 'dark' ? '#0a0a0b' : '#ffffff'"
+            stroke-width="1.8"
+            stroke-linecap="round"
+          />
+          <line
+            x1="14"
+            y1="6"
+            x2="14"
+            y2="22"
+            [attr.stroke]="theme.mode() === 'dark' ? '#0a0a0b' : '#ffffff'"
+            stroke-width="1.8"
+            stroke-linecap="round"
+          />
+          <circle
+            cx="9.5"
+            cy="14"
+            r="2.2"
+            [attr.fill]="theme.mode() === 'dark' ? '#2b5b73' : '#6da4bf'"
+          />
+          <circle
+            cx="18.5"
+            cy="14"
+            r="2.2"
+            [attr.fill]="theme.mode() === 'dark' ? '#8c3b52' : '#c77b91'"
+          />
+        </svg>
+        <span class="font-bold">NeoHyperAxes</span>
+      </a>
+
+      <!-- Top Center: Slide Dots + Label / Counter (only when active page uses discrete slides) -->
+      <div class="flex items-center justify-center min-w-0">
+        @if (deckNav.slides().length > 1) {
+          <div class="inline-flex items-center gap-2 sm:gap-2.5 px-2.5 py-1 rounded-full bg-sand">
+            <div class="hidden sm:flex items-center gap-1.5" role="tablist" aria-label="Page slides">
+              @for (slide of deckNav.slides(); track slide.label; let i = $index) {
+                <button
+                  type="button"
+                  role="tab"
+                  [attr.aria-selected]="deckNav.activeIndex() === i"
+                  [attr.aria-label]="slide.label"
+                  [attr.title]="slide.label"
+                  class="h-1.5 rounded-full transition-all duration-200 cursor-pointer"
+                  [class]="deckNav.activeIndex() === i
+                    ? 'w-5 bg-masthead-ink'
+                    : 'w-1.5 bg-ink/20 dark:bg-white/25 hover:bg-ink/45 dark:hover:bg-white/50'"
+                  (click)="deckNav.goTo(i)"
+                ></button>
+              }
+            </div>
+            <span class="text-[11px] sm:text-xs font-display font-semibold text-masthead-ink whitespace-nowrap tabular-nums">
+              {{ activeSlideLabel() }}
+              <span class="text-masthead-muted font-mono ml-1">{{ deckNav.activeIndex() + 1 }}/{{ deckNav.slides().length }}</span>
+            </span>
+          </div>
+        }
+      </div>
+
+      <!-- Top Right: Theme Toggle + Menu Button -->
+      <div class="flex items-center gap-1 justify-self-end">
+        <button
+          type="button"
+          class="w-8 h-8 rounded-lg inline-flex items-center justify-center text-masthead-ink hover:bg-sand transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-masthead-accent"
+          [attr.aria-label]="theme.mode() === 'dark' ? 'Switch to light mode' : 'Switch to dark mode'"
+          [attr.title]="theme.mode() === 'dark' ? 'Light mode' : 'Dark mode'"
+          (click)="toggleTheme()"
+        >
+          <mat-icon translate="no" class="notranslate text-[18px]! w-[18px]! h-[18px]! leading-[18px]!">
+            {{ theme.mode() === 'dark' ? 'light_mode' : 'dark_mode' }}
+          </mat-icon>
+        </button>
+
+        <button
+          type="button"
+          class="w-8 h-8 rounded-lg inline-flex items-center justify-center text-masthead-ink hover:bg-sand transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-masthead-accent"
+          [attr.aria-expanded]="menuOpen()"
+          aria-controls="nha-site-drawer"
+          [attr.aria-label]="menuOpen() ? 'Close menu' : 'Open menu'"
+          (click)="toggleMenu()"
+        >
+          <mat-icon translate="no" class="notranslate text-[20px]! w-5! h-5! leading-5!">
+            {{ menuOpen() ? 'close' : 'menu' }}
+          </mat-icon>
+        </button>
+      </div>
+    </div>
+  </header>
+
+  <!-- Drawer Backdrop & Slide-In Drawer kept outside <header> so backdrop-blur cannot clip position:fixed -->
+  @if (menuOpen()) {
+    <div
+      class="fixed inset-0 z-40 bg-black/45 backdrop-blur-[1px]"
+      aria-hidden="true"
+      (click)="closeMenu()"
+    ></div>
+  }
+
+  <nav
+    id="nha-site-drawer"
+    class="nha-drawer"
+    [class.is-open]="menuOpen()"
+    [attr.aria-hidden]="!menuOpen()"
+    aria-label="Site navigation"
+  >
+    <div class="h-[50px] px-4 flex items-center justify-between border-b border-hairline shrink-0">
+      <span class="font-display text-xs font-semibold tracking-[0.12em] uppercase text-masthead-muted">
+        Menu
+      </span>
+      <button
+        type="button"
+        class="w-8 h-8 rounded-lg inline-flex items-center justify-center text-masthead-ink hover:bg-sand transition-colors cursor-pointer focus-visible:outline-2 focus-visible:outline-masthead-accent"
+        aria-label="Close menu"
+        (click)="closeMenu()"
+      >
+        <mat-icon translate="no" class="notranslate text-[20px]! w-5! h-5! leading-5!">close</mat-icon>
+      </button>
+    </div>
+
+    <div class="flex-1 overflow-y-auto p-3 space-y-1">
+      <a
+        routerLink="/"
+        routerLinkActive="is-active"
+        [routerLinkActiveOptions]="{exact: true}"
+        class="nha-drawer-link flex items-center gap-3"
+        (click)="closeMenu()"
+      >
+        <mat-icon translate="no" class="notranslate text-[19px]! w-[19px]! h-[19px]! leading-[19px]! opacity-75">home</mat-icon>
+        <span>Home</span>
+      </a>
+      <a
+        routerLink="/data"
+        routerLinkActive="is-active"
+        class="nha-drawer-link flex items-center gap-3"
+        (click)="closeMenu()"
+      >
+        <mat-icon translate="no" class="notranslate text-[19px]! w-[19px]! h-[19px]! leading-[19px]! opacity-75">dataset</mat-icon>
+        <span>Data</span>
+      </a>
+      <a
+        routerLink="/history"
+        routerLinkActive="is-active"
+        class="nha-drawer-link flex items-center gap-3"
+        (click)="closeMenu()"
+      >
+        <mat-icon translate="no" class="notranslate text-[19px]! w-[19px]! h-[19px]! leading-[19px]! opacity-75">history</mat-icon>
+        <span>History</span>
+      </a>
+      <a
+        href="https://github.com/hyperzen2773/NeoHyperAxes"
+        target="_blank"
+        rel="noopener noreferrer"
+        class="nha-drawer-link flex items-center justify-between gap-3"
+        (click)="closeMenu()"
+      >
+        <span class="flex items-center gap-3">
+          <mat-icon translate="no" class="notranslate text-[19px]! w-[19px]! h-[19px]! leading-[19px]! opacity-75">code</mat-icon>
+          <span>GitHub</span>
+        </span>
+        <mat-icon translate="no" class="notranslate text-[16px]! w-4! h-4! leading-4! opacity-50">open_in_new</mat-icon>
+      </a>
+    </div>
+  </nav>
+
+  <!-- Storage Warning Banner -->
+  @if (store.storageWarning(); as warning) {
+    <div class="bg-sand border-b border-hairline px-4 sm:px-5 py-2">
+      <div class="max-w-[1200px] mx-auto flex flex-wrap items-center justify-between gap-2 text-xs font-mono text-ink">
+        <span class="min-w-0">{{ warning }}</span>
+        <button
+          type="button"
+          class="text-ink-muted hover:text-ink underline cursor-pointer shrink-0"
+          (click)="store.dismissStorageWarning()"
+        >
+          Dismiss
+        </button>
+      </div>
+    </div>
+  }
+
+  <!-- Main Content -->
+  <main class="flex-1">
+    <router-outlet />
+  </main>
+
+  <!-- Inline Notification Toast -->
+  @if (store.toastMessage(); as toast) {
+    <div
+      class="fixed bottom-4 sm:bottom-5 left-4 right-4 sm:left-auto sm:right-5 z-50 sm:max-w-sm bg-ink text-paper px-4 py-3 rounded-lg border border-hairline flex items-center justify-between gap-3 text-xs font-medium"
+      role="status"
+      aria-live="polite"
+    >
+      <span class="min-w-0">{{ toast }}</span>
+      <button
+        type="button"
+        class="text-paper/70 hover:text-paper cursor-pointer shrink-0"
+        aria-label="Dismiss notification"
+        (click)="store.dismissToast()"
+      >
+        <mat-icon translate="no" class="notranslate text-[16px]! w-4! h-4! leading-4!">close</mat-icon>
+      </button>
+    </div>
+  }
+</div>

@@ -1,0 +1,6 @@
+{
+  "name": "NeoHyperAxes",
+  "description": "A 20-axis cross-disciplinary ideology archive built around 30, 60, and 120 competing 'What is...?' definitions with strict single-axis scoping and derived values.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
