@@ -471,7 +471,7 @@ export class HomePage {
   async copyShareLink(snapshot: ResultSnapshot): Promise<void> {
     if (!isPlatformBrowser(this.platformId)) return;
     try {
-      const url = buildShareUrl(snapshot, window.location.origin);
+      const url = buildShareUrl(snapshot, window.document.baseURI || window.location.origin);
       await navigator.clipboard.writeText(url);
       this.copiedId.set(snapshot.id);
       this.store.notify('Share link copied.');

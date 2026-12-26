@@ -308,6 +308,12 @@ describe('share-codec & palette registry', () => {
     expect(parsed.pathname).toBe('/results');
     const param = parsed.searchParams.get('s');
     expect(param).toBeTruthy();
+
+    const subpathUrl = buildShareUrl(snap, 'https://hyperzen2773.github.io/NeoHyperAxes/');
+    const subpathParsed = new URL(subpathUrl);
+    expect(subpathParsed.pathname).toBe('/NeoHyperAxes/results');
+    expect(subpathParsed.searchParams.get('s')).toBe(param);
+
     expect(decodeShareCode(param!)).not.toBeNull();
     expect(decodeShareCode('')).toBeNull();
     expect(decodeShareCode('short')).toBeNull();

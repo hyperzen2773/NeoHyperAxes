@@ -74,9 +74,12 @@ export function encodeShareCode(snapshot: ResultSnapshot): string {
   return bytesToBase64Url(bytes);
 }
 
-export function buildShareUrl(snapshot: ResultSnapshot, origin: string): string {
+export function buildShareUrl(snapshot: ResultSnapshot, baseUrl: string): string {
   const code = encodeShareCode(snapshot);
-  return `${origin}/results?s=${encodeURIComponent(code)}`;
+  const normalizedBase = baseUrl.endsWith('/') ? baseUrl : `${baseUrl}/`;
+  const url = new URL('results', normalizedBase);
+  url.searchParams.set('s', code);
+  return url.toString();
 }
 
 export function decodeShareCode(code: string): ResultSnapshot | null {

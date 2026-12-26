@@ -1125,7 +1125,7 @@ export class ResultsPage implements OnInit {
     const res = this.snapshot();
     if (!res || !isPlatformBrowser(this.platformId)) return;
     try {
-      const url = buildShareUrl(res, window.location.origin);
+      const url = buildShareUrl(res, window.document.baseURI || window.location.origin);
       await navigator.clipboard.writeText(url);
       this.copiedLink.set(true);
       this.store.notify('Share link copied with all answers, scores, Ideologies, and Values.');
