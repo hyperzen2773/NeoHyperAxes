@@ -208,4 +208,6 @@ export const NBV_IDEOLOGY_DESCRIPTIONS_B: Readonly<Record<string, string>> = {
   'Erinism': 'A community-submitted ideology combining proprietary corporatism, collective distribution and folk traditionalism with ethical statism. It is a user entry and describes no real movement or party.',
   'Esoteric National-Socialism': 'A community-submitted ideology combining National-Socialist, nationalist and imperialist positions with occult and esoteric themes. It is a user entry and describes no real movement; its inclusion does not endorse it.',
   "Freda's Popular State": "A proposal for a Popular State described in Franco Freda's The Disintegration of the System (1969): a state of appointed councils, state-owned wealth and directed education, justified by a metaphysical account of the state. It describes the author's proposal, not an existing state.",
+  'Jungism': "A doctrine based on the theory of Rudolf Jung (1882–1945), an early theorist of National Socialism whose 1919 book Der nationale Sozialismus framed the movement's economics and its principle that the common good comes before self-interest; Jung was antisemitic, and the entry serves historical classification without endorsement.",
+  'Neo-Developmentalism': 'A personal ideology of @accelibate, the creator of NeoBetterValues, built from the values its creator selected.',
 };
