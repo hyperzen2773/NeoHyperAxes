@@ -206,7 +206,7 @@ describe('VALUE_RULES and IDEOLOGIES integrity', () => {
 
     // Spot-check verbatim attachment display-name casing
     expect(atomById.get('atom-parecon')?.name).toBe('Participatory Economics');
-    expect(atomById.get('atom-austrian-economics')?.name).toBe('Austrian economics');
+    expect(atomById.get('atom-austrian-economics')?.name).toBe('Austrian Economics');
     expect(atomById.get('atom-ubi-dividend')?.name).toBe('Basic Income Dividend');
     expect(atomById.get('atom-fair-tax')?.name).toBe('FairTax');
     expect(atomById.get('atom-coup-detat')?.name).toBe("Coup d'État");

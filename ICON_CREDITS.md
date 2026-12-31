@@ -27,7 +27,7 @@ Eighteen vector symbols from Wikimedia Commons (Public Domain / CC0):
 
 ## 2. NeoBetterValues Community Medallions (CC BY 4.0)
 
-One hundred and forty-one circular vector medallions from the NeoBetterValues project (https://github.com/neobettervalues/NeoBetterValues), licensed under Creative Commons Attribution 4.0 International (CC BY 4.0):
+One hundred and forty circular vector medallions from the NeoBetterValues project (https://github.com/neobettervalues/NeoBetterValues), licensed under Creative Commons Attribution 4.0 International (CC BY 4.0):
 
 - Absolutism (`nbv_absolute.svg`)
 - Agrarianism (`nbv_agrarianism.svg`)
@@ -142,7 +142,7 @@ One hundred and forty-one circular vector medallions from the NeoBetterValues pr
 - Council Planning (`nbv_council_planning.svg`)
 - Cyber-Council Planning (`nbv_cyber_council_planning.svg`)
 - Cybernetic Socialism (`nbv_cybernetic_socialism.svg`)
-- Developmentalism (`nbv_developmentalism.svg`)
+- Neo-Industrialism (`nbv_developmentalism.svg`)
 - Energy Accounting (`nbv_energy_accounting.svg`)
 - Enterprise Management Committees (`nbv_enterprise_management_committees.svg`)
 - Free Market Distributism (`nbv_free_market_distributism.svg`)
@@ -158,7 +158,6 @@ One hundred and forty-one circular vector medallions from the NeoBetterValues pr
 - Paternalistic Capitalism (`nbv_paternalistic_capitalism.svg`)
 - Plutocracy (`nbv_plutocracy.svg`)
 - Residualism (`nbv_residualism.svg`)
-- Slavery System (`nbv_slavery_system.svg`)
 - Social-Corporatism (`nbv_social_corporatism.svg`)
 - Social-Distributism (`nbv_social_distributism.svg`)
 - Social Market (`nbv_social_market.svg`)
@@ -181,3 +180,11 @@ Additional NeoBetterValues contributor credit: `traditional_progressivism` is cr
 
 All 160 SVG emblems (18 Wikimedia Commons historical symbols, 141 NeoBetterValues community medallions, and 1 N/A fallback medallion) are standardized on the unified NeoBetterValues circular medallion frame (`viewBox="0 0 264.58333 264.58333"`, disc radius `125.37917`, outer ring stroke width `5.29167`) and preserve their authentic vector geometry. Emblems render full-bleed across UI badges and 2x PNG profile card exports with zero dependencies on external icon font servers.
 
+## NeoBetterValues Medallions Added by Later Syncs
+
+From the NeoBetterValues repository, which is licensed CC BY-NC-SA 4.0. See its `ICON_CREDITS.md` for glyph sources.
+
+- Developmental Autonomy (`nbv_developmental_autonomy.svg`)
+- Integral Humanism (`nbv_integral_humanism.svg`)
+- National Distributism (`nbv_national_distributism.svg`)
+- Social Credit (`nbv_social_credit.svg`)
