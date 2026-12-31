@@ -9,13 +9,14 @@ import {
 import {Router, RouterLink} from '@angular/router';
 import {MatIconModule} from '@angular/material/icon';
 import {AXIS_MAP} from '../data/axes';
-import {getAxisColor, getGroupColor} from '../data/palette';
+import {DEFAULT_FALLBACK_INK, getAxisColor, getGroupColor} from '../data/palette';
 import {getShuffledOptionsForQuestion, QUESTION_MAP} from '../data/questions';
+import {DeckNavState} from '../services/deck-nav';
 import {QuizStore} from '../services/quiz-store';
-import {isEditableTarget, isInteractiveDragTarget} from '../utils/interaction';
+import {isEditableTarget} from '../utils/interaction';
+import {SwipeDirection, SwipeGestureController} from '../utils/swipe-gesture';
 
 type NavFilter = 'all' | 'unanswered';
-type SlideDir = 'next' | 'prev' | 'up' | 'down';
 
 @Component({
   selector: 'app-quiz-page',
@@ -38,66 +39,83 @@ type SlideDir = 'next' | 'prev' | 'up' | 'down';
 
       <div
         class="max-w-[720px] mx-auto px-4 sm:px-6 pt-5 sm:pt-8 pb-20 flex flex-col min-h-[calc(100dvh-54px)] touch-pan-y"
-        [class.select-none]="isDragging()"
-        (pointerdown)="onPointerDown($event, false)"
-        (pointermove)="onPointerMove($event)"
-        (pointerup)="onPointerUp($event)"
-        (pointercancel)="cancelDrag()"
+        [class.select-none]="swipe.isDragging()"
+        (pointerdown)="swipe.onPointerDown($event, false)"
+        (pointermove)="swipe.onPointerMove($event)"
+        (pointerup)="swipe.onPointerUp($event)"
+        (pointercancel)="swipe.cancelDrag()"
       >
         <!-- Top Meta & Action Controls -->
         <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
           <div class="min-w-0">
-            <div class="text-xs font-display font-bold tabular-nums text-ink">
-              {{ session.currentIndex + 1 }} / {{ session.questionIds.length }}
-              <span class="text-ink-faint font-normal mx-1.5">·</span>
-              <span class="text-ink-muted font-medium">{{ store.activeAnsweredCount() }} answered ({{ progressPercent() }}%)</span>
+            <div class="nha-meta flex flex-wrap items-center gap-x-1.5">
+              <span class="text-ink font-semibold">{{ session.currentIndex + 1 }} / {{ session.mode }}</span>
+              <span class="text-ink-faint">·</span>
+              <span>{{ store.activeAnsweredCount() }} answered ({{ progressPercent() }}%)</span>
+              <span class="text-ink-faint">·</span>
+              <span>{{ currentAxis()?.discipline }}</span>
+              <span class="text-ink-faint">·</span>
+              <span>{{ currentOptions().length }} choices</span>
             </div>
-            <div class="text-xs text-ink-muted truncate flex flex-wrap items-center gap-x-1.5">
+            <div class="nha-meta truncate flex flex-wrap items-center gap-x-1.5 mt-0.5">
               <span class="font-semibold nha-tint-text" [style.--c]="currentGroupColor()">{{ currentAxis()?.chapter }}</span>
               <span class="text-ink-faint">·</span>
               <span class="font-semibold nha-tint-text" [style.--c]="currentAxisColor()">{{ currentAxis()?.name }}</span>
-              <span class="font-mono text-ink-faint">({{ chapterProgress() }})</span>
+              <span class="text-ink-faint">({{ chapterProgress() }})</span>
             </div>
           </div>
 
-          <div class="flex flex-wrap items-center gap-1.5 sm:gap-2">
+          <div class="flex flex-wrap items-center gap-2">
             <button
               type="button"
-              class="inline-flex items-center gap-1.5 h-9 px-3 rounded-lg border border-hairline bg-paper text-xs font-semibold text-ink-muted hover:text-ink hover:bg-sand transition-colors whitespace-nowrap cursor-pointer"
+              class="nha-btn nha-btn-sm nha-btn-secondary"
               [attr.aria-expanded]="navigatorOpen()"
               (click)="navigatorOpen.set(!navigatorOpen())"
             >
-              <span class="hidden sm:inline">{{ navigatorOpen() ? 'Hide Question List' : 'Show Question List' }}</span>
-              <span class="sm:hidden">{{ navigatorOpen() ? 'Hide List' : 'Show List' }}</span>
+              <mat-icon translate="no" class="notranslate text-[16px]! w-4! h-4! leading-4!">format_list_bulleted</mat-icon>
+              <span>{{ navigatorOpen() ? 'Hide List' : 'Show List' }}</span>
+            </button>
+
+            <button
+              type="button"
+              class="nha-btn nha-btn-sm nha-btn-secondary"
+              [disabled]="store.availableSwapCount() === 0"
+              [attr.title]="store.availableSwapCount() > 0
+                ? 'Replace current active question with another candidate (' + store.availableSwapCount() + ' left in pool)'
+                : 'All questions have already been used or swapped'"
+              (click)="swapQuestion()"
+            >
+              <mat-icon translate="no" class="notranslate text-[16px]! w-4! h-4! leading-4!">swap_horiz</mat-icon>
+              <span class="hidden sm:inline">Swap Current Question</span>
+              <span class="sm:hidden">Swap</span>
             </button>
 
             <a
               routerLink="/"
-              class="inline-flex items-center gap-1.5 h-9 px-2.5 sm:px-3 rounded-lg text-xs font-medium text-ink-muted hover:text-ink hover:bg-sand transition-colors whitespace-nowrap"
-              title="Keep saved progress and go back to Start"
+              class="nha-btn nha-btn-sm nha-btn-secondary"
+              title="Keep saved progress and go to Home"
             >
               <mat-icon translate="no" class="notranslate text-[16px]! w-4! h-4! leading-4!">home</mat-icon>
-              <span class="hidden sm:inline">Save &amp; Go to Start</span>
-              <span class="sm:hidden">Start</span>
+              <span>Home</span>
             </a>
           </div>
         </div>
 
-        <!-- Single Tall Vertical Question Card (supports both horizontal & vertical drag/swipe + buttons) -->
-        @for (item of currentQuestionTuple(); track item.index) {
+        <!-- Single Tall Vertical Question Card -->
+        @for (item of currentQuestionTuple(); track item.index + '-' + item.question.id) {
           <section
             class="nha-card rounded-2xl overflow-hidden flex-1 flex flex-col justify-between will-change-transform"
             [class]="cardAnimClass()"
-            [style.transform]="dragTransform()"
-            [style.transition]="snapTransition()"
+            [style.transform]="swipe.dragTransform()"
+            [style.transition]="swipe.snapTransition()"
           >
             <div>
               <div class="h-1.5 w-full transition-colors duration-200" [style.background-color]="currentAxisColor()" aria-hidden="true"></div>
 
               <!-- Vertical drag strip at top of card -->
               <div
-                class="w-full py-2.5 flex items-center justify-center gap-2 text-[11px] font-mono text-ink-faint cursor-grab active:cursor-grabbing select-none touch-none border-b border-hairline/70"
-                (pointerdown)="onPointerDown($event, true)"
+                class="w-full py-2.5 flex items-center justify-center gap-2 nha-meta text-ink-faint cursor-grab active:cursor-grabbing select-none touch-none border-b border-hairline/70"
+                (pointerdown)="swipe.onPointerDown($event, true)"
                 title="Drag up/down or left/right to move between questions"
               >
                 <span class="w-8 h-1 rounded-full bg-ink/15" aria-hidden="true"></span>
@@ -105,10 +123,6 @@ type SlideDir = 'next' | 'prev' | 'up' | 'down';
               </div>
 
               <div class="px-5 py-6 sm:px-9 sm:py-8">
-                <div class="text-xs font-mono uppercase tracking-[0.08em] text-ink-faint mb-3">
-                  {{ currentAxis()?.discipline }} · {{ currentOptions().length }} choices
-                </div>
-
                 <h1 class="font-display text-2xl sm:text-[2rem] font-bold leading-[1.2] text-ink">
                   {{ item.question.prompt }}
                 </h1>
@@ -117,28 +131,27 @@ type SlideDir = 'next' | 'prev' | 'up' | 'down';
                   Tap one answer to save and continue.
                 </p>
 
-                <!-- Clean One-Tap Options (zero A/B/C letter badges) -->
+                <!-- Clean One-Tap Options -->
                 <div class="mt-7 flex flex-col gap-3" role="radiogroup" [attr.aria-label]="item.question.prompt">
                   @for (opt of currentOptions(); track opt.id) {
                     <button
                       type="button"
                       role="radio"
                       [attr.aria-checked]="selectedOptionId() === opt.id"
-                      class="w-full text-left flex items-center justify-between gap-4 px-5 py-4 sm:py-5 rounded-xl border transition-all duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-brand active:scale-[0.995]"
+                      class="w-full text-left flex items-center justify-between gap-4 px-5 py-4 sm:py-5 rounded-xl transition-all duration-150 cursor-pointer focus-visible:outline-2 focus-visible:outline-brand active:scale-[0.995]"
                       [style.--c]="currentAxisColor()"
                       [class]="selectedOptionId() === opt.id
-                        ? 'nha-tint-card nha-tint-border shadow-sm'
-                        : 'bg-canvas border-hairline hover:bg-sand hover:border-ink/20 text-ink-2'"
+                        ? 'nha-tint-card shadow-sm'
+                        : 'bg-canvas hover:bg-sand text-ink-2'"
                       (click)="pickOption(opt.id)"
                     >
                       <span class="text-[0.98rem] sm:text-[1.04rem] leading-relaxed text-ink">
                         {{ opt.label }}
                       </span>
                       <span
-                        class="w-5 h-5 rounded-full shrink-0 border-2 flex items-center justify-center transition-colors"
-                        [style.border-color]="selectedOptionId() === opt.id ? currentAxisColor() : null"
+                        class="w-5 h-5 rounded-full shrink-0 flex items-center justify-center transition-colors"
                         [style.background-color]="selectedOptionId() === opt.id ? currentAxisColor() : null"
-                        [class]="selectedOptionId() === opt.id ? '' : 'border-ink/25 bg-paper'"
+                        [class]="selectedOptionId() === opt.id ? '' : 'bg-sand'"
                         aria-hidden="true"
                       >
                         @if (selectedOptionId() === opt.id) {
@@ -151,61 +164,94 @@ type SlideDir = 'next' | 'prev' | 'up' | 'down';
               </div>
             </div>
 
-            <!-- Bottom Navigation Controls + Vertical Grip -->
+            <!-- 3-Column Bottom Navigation: Previous | View Results (Center) | Next/Finish -->
             <div class="border-t border-hairline bg-canvas/50">
-              <div class="px-5 py-4 sm:px-9 flex flex-wrap items-center justify-between gap-3">
-                <div class="flex flex-wrap items-center gap-2">
+              <div class="px-4 py-4 sm:px-9 grid grid-cols-3 items-center gap-2 sm:gap-3">
+                <!-- Left: Previous -->
+                <div class="flex items-center gap-1.5 justify-self-start">
                   <button
                     type="button"
-                    class="inline-flex items-center gap-1.5 h-10 px-4 rounded-xl border border-hairline bg-paper text-sm font-semibold text-ink transition-colors whitespace-nowrap cursor-pointer disabled:opacity-35 disabled:cursor-not-allowed hover:bg-sand"
+                    class="nha-btn nha-btn-secondary px-3 sm:px-4"
                     [disabled]="session.currentIndex === 0"
                     (click)="prev('prev')"
                   >
-                    <mat-icon translate="no" class="notranslate text-[18px]! w-[18px]! h-[18px]! leading-[18px]!">arrow_back</mat-icon>
-                    <span>Previous Question</span>
+                    <mat-icon translate="no" class="notranslate text-[17px]! w-[17px]! h-[17px]! leading-[17px]!">arrow_back</mat-icon>
+                    <span class="hidden sm:inline">Previous</span>
+                    <span class="sm:hidden">Prev</span>
                   </button>
 
                   @if (selectedOptionId()) {
                     <button
                       type="button"
-                      class="h-10 px-3 text-xs font-medium text-ink-muted hover:text-ink transition-colors cursor-pointer whitespace-nowrap"
+                      class="hidden md:inline-flex items-center h-10 px-2.5 text-xs font-medium text-ink-muted hover:text-ink transition-colors cursor-pointer whitespace-nowrap"
                       (click)="clearCurrent()"
                     >
-                      Clear Answer
+                      Clear
                     </button>
                   }
                 </div>
 
-                <div class="flex flex-wrap items-center gap-2">
-                  @if (session.currentIndex < session.questionIds.length - 1) {
+                <!-- Center: Always-Available View Results (Live Draft Preview) -->
+                <div class="justify-self-center">
+                  <button
+                    type="button"
+                    class="nha-btn nha-btn-secondary px-3 sm:px-4"
+                    [disabled]="store.activeAnsweredCount() === 0"
+                    [attr.title]="store.activeAnsweredCount() > 0
+                      ? 'Preview live results based on ' + store.activeAnsweredCount() + ' answered question(s)'
+                      : 'Answer at least 1 question to view live results'"
+                    (click)="viewLiveResults()"
+                  >
+                    <mat-icon translate="no" class="notranslate text-[17px]! w-[17px]! h-[17px]! leading-[17px]! text-cat-ideologies">analytics</mat-icon>
+                    <span class="hidden sm:inline">View Results</span>
+                    <span class="sm:hidden">Results</span>
+                  </button>
+                </div>
+
+                <!-- Right: Next or Finish -->
+                <div class="justify-self-end">
+                  @if (session.currentIndex < session.mode - 1) {
                     <button
                       type="button"
-                      class="inline-flex items-center gap-1.5 h-10 px-5 rounded-xl text-sm font-semibold transition-colors whitespace-nowrap cursor-pointer"
+                      class="nha-btn px-3 sm:px-5"
                       [class]="selectedOptionId()
-                        ? 'bg-brand text-brand-ink hover:opacity-90'
-                        : 'border border-hairline bg-paper text-ink-muted hover:text-ink hover:bg-sand'"
+                        ? 'nha-btn-primary-neutral'
+                        : 'nha-btn-secondary'"
                       (click)="next('next')"
                     >
-                      <span>{{ selectedOptionId() ? 'Next Question' : 'Skip to Next Question' }}</span>
-                      <mat-icon translate="no" class="notranslate text-[18px]! w-[18px]! h-[18px]! leading-[18px]!">arrow_forward</mat-icon>
+                      <span class="hidden sm:inline">{{ selectedOptionId() ? 'Next Question' : 'Skip to Next' }}</span>
+                      <span class="sm:hidden">{{ selectedOptionId() ? 'Next' : 'Skip' }}</span>
+                      <mat-icon translate="no" class="notranslate text-[17px]! w-[17px]! h-[17px]! leading-[17px]!">arrow_forward</mat-icon>
                     </button>
-                  }
-
-                  @if (canFinish()) {
+                  } @else {
                     <button
                       type="button"
-                      class="inline-flex items-center gap-2 h-10 px-5 rounded-xl bg-brand text-brand-ink text-sm font-semibold hover:opacity-90 transition-opacity whitespace-nowrap cursor-pointer"
+                      class="nha-btn nha-btn-primary-neutral px-3 sm:px-5"
+                      [disabled]="store.activeAnsweredCount() === 0"
                       (click)="attemptFinish()"
                     >
-                      <mat-icon translate="no" class="notranslate text-[18px]! w-[18px]! h-[18px]! leading-[18px]!">done_all</mat-icon>
-                      <span>Finish &amp; View Results</span>
+                      <mat-icon translate="no" class="notranslate text-[17px]! w-[17px]! h-[17px]! leading-[17px]!">done_all</mat-icon>
+                      <span>Finish</span>
                     </button>
                   }
                 </div>
               </div>
+
+              @if (selectedOptionId()) {
+                <div class="md:hidden pb-2 text-center">
+                  <button
+                    type="button"
+                    class="text-xs font-medium text-ink-muted hover:text-ink transition-colors cursor-pointer"
+                    (click)="clearCurrent()"
+                  >
+                    Clear Current Answer
+                  </button>
+                </div>
+              }
+
               <div
                 class="w-full py-2 flex items-center justify-center border-t border-hairline/60 cursor-grab active:cursor-grabbing select-none touch-none"
-                (pointerdown)="onPointerDown($event, true)"
+                (pointerdown)="swipe.onPointerDown($event, true)"
                 title="Drag up/down or left/right to move between questions"
               >
                 <span class="w-10 h-1 rounded-full bg-ink/15" aria-hidden="true"></span>
@@ -225,19 +271,19 @@ type SlideDir = 'next' | 'prev' | 'up' | 'down';
         @if (confirmEarlyFinish()) {
           <div class="mt-4 nha-card rounded-2xl p-5 flex flex-wrap items-center justify-between gap-4">
             <p class="text-sm text-ink">
-              You have <strong>{{ unansweredCount() }} unanswered</strong> question(s). Finish with {{ store.activeAnsweredCount() }} answered items?
+              You have <strong>{{ unansweredCount() }} unanswered</strong> question(s) out of {{ session.mode }}. Save &amp; finish with {{ store.activeAnsweredCount() }} answered items?
             </p>
             <div class="flex flex-wrap items-center gap-2 w-full sm:w-auto">
               <button
                 type="button"
-                class="min-h-9 px-4 py-1.5 rounded-lg bg-brand text-brand-ink text-xs font-semibold hover:opacity-90 transition-opacity cursor-pointer"
+                class="nha-btn nha-btn-sm nha-btn-primary-neutral"
                 (click)="finalizeQuiz()"
               >
-                Finish Without Remaining
+                Finish &amp; Save Run
               </button>
               <button
                 type="button"
-                class="min-h-9 px-4 py-1.5 rounded-lg border border-hairline bg-paper text-ink text-xs font-medium hover:bg-sand transition-colors cursor-pointer"
+                class="nha-btn nha-btn-sm nha-btn-secondary"
                 (click)="confirmEarlyFinish.set(false); jumpToFirstUnanswered()"
               >
                 Jump to First Unanswered
@@ -246,52 +292,46 @@ type SlideDir = 'next' | 'prev' | 'up' | 'down';
           </div>
         }
 
-        <!-- Enhanced Question Navigator Grid with Filters & Status Colors -->
+        <!-- Question Navigator Grid (Opened Adaptive History + Remaining Count) -->
         @if (navigatorOpen()) {
           <section class="mt-4 nha-card rounded-2xl p-5 sm:p-6">
             <div class="flex flex-wrap items-center justify-between gap-3 mb-4 pb-3 border-b border-hairline">
               <div>
-                <h2 class="font-display text-base font-bold text-ink">Jump to a Question</h2>
-                <div class="flex flex-wrap items-center gap-3 text-[11px] font-mono tabular-nums text-ink-muted mt-1">
+                <h2 class="font-display text-base font-bold text-ink">Opened Questions</h2>
+                <div class="nha-meta flex flex-wrap items-center gap-3 mt-1">
                   <span class="inline-flex items-center gap-1.5">
-                    <span class="w-2.5 h-2.5 rounded-sm bg-cat-axes-soft border border-cat-axes/45"></span>
+                    <span class="w-2.5 h-2.5 rounded-sm bg-cat-axes-soft"></span>
                     Done ({{ store.activeAnsweredCount() }})
                   </span>
                   <span class="inline-flex items-center gap-1.5">
-                    <span class="w-2.5 h-2.5 rounded-sm bg-canvas border border-hairline"></span>
-                    Left ({{ unansweredCount() }})
+                    <span class="w-2.5 h-2.5 rounded-sm bg-sand"></span>
+                    Opened Left ({{ openedUnansweredCount() }})
                   </span>
+                  @if (adaptiveRemainingCount() > 0) {
+                    <span class="text-ink-faint">+{{ adaptiveRemainingCount() }} adaptive upcoming</span>
+                  }
                 </div>
               </div>
 
-              <div class="inline-flex items-center gap-1 bg-sand border border-hairline p-1 rounded-xl" role="group" aria-label="Filter questions">
-                <button
-                  type="button"
-                  class="px-2.5 py-1 text-xs font-display font-semibold rounded-lg transition-colors cursor-pointer"
-                  [class]="navFilter() === 'all' ? 'bg-paper text-ink border border-hairline' : 'text-ink-muted hover:text-ink border border-transparent'"
-                  (click)="navFilter.set('all')"
-                >
-                  All
-                </button>
-                <button
-                  type="button"
-                  class="px-2.5 py-1 text-xs font-display font-semibold rounded-lg transition-colors cursor-pointer"
-                  [class]="navFilter() === 'unanswered' ? 'bg-paper text-ink border border-hairline' : 'text-ink-muted hover:text-ink border border-transparent'"
-                  (click)="navFilter.set('unanswered')"
-                >
-                  Left
-                </button>
-              </div>
+              <button
+                type="button"
+                class="nha-btn nha-btn-sm"
+                [class]="navFilter() === 'unanswered' ? 'bg-cat-axes text-white' : 'nha-btn-secondary'"
+                [attr.aria-pressed]="navFilter() === 'unanswered'"
+                (click)="toggleLeftFilter()"
+              >
+                Left
+              </button>
             </div>
 
             @if (filteredNavItems().length === 0) {
-              <p class="text-xs text-ink-muted py-4 text-center">No questions match this filter.</p>
+              <p class="text-xs text-ink-muted py-4 text-center">No opened questions match this filter.</p>
             } @else {
               <div class="grid grid-cols-6 sm:grid-cols-10 gap-2">
                 @for (entry of filteredNavItems(); track entry.qId) {
                   <button
                     type="button"
-                    class="h-9 text-xs font-mono tabular-nums rounded-lg border transition-colors cursor-pointer"
+                    class="h-9 text-xs font-display font-semibold tabular-nums rounded-lg transition-colors cursor-pointer"
                     [style.--c]="entry.axisColor"
                     [class]="navButtonClass(entry.qId, entry.index)"
                     [attr.aria-label]="'Go to question ' + (entry.index + 1) + ' (' + entry.axisName + ')'"
@@ -308,16 +348,16 @@ type SlideDir = 'next' | 'prev' | 'up' | 'down';
       </div>
     } @else {
       <div class="max-w-lg mx-auto px-6 py-20 text-center">
-        <div class="w-12 h-12 rounded-xl bg-sand border border-hairline text-ink mx-auto flex items-center justify-center mb-5">
+        <div class="w-12 h-12 rounded-xl bg-sand text-ink mx-auto flex items-center justify-center mb-5">
           <mat-icon translate="no" class="notranslate text-[24px]! w-6! h-6! leading-6!">edit_note</mat-icon>
         </div>
         <h1 class="font-display text-2xl font-bold text-ink">No quiz in progress</h1>
         <p class="mt-2.5 text-sm text-ink-muted leading-relaxed">
-          Head back to Home and select Quick (30), Standard (60), or Deep (120) to begin.
+          Head back to Home and select your preferred question count to begin.
         </p>
         <a
           routerLink="/"
-          class="mt-7 inline-flex items-center gap-2 h-11 px-6 rounded-xl bg-brand text-brand-ink text-sm font-semibold hover:opacity-90 transition-opacity whitespace-nowrap"
+          class="mt-7 nha-btn nha-btn-primary-neutral px-6 h-11"
         >
           <mat-icon translate="no" class="notranslate text-[18px]! w-[18px]! h-[18px]! leading-[18px]!">arrow_back</mat-icon>
           <span>Go to Home</span>
@@ -328,40 +368,41 @@ type SlideDir = 'next' | 'prev' | 'up' | 'down';
 })
 export class QuizPage {
   readonly store = inject(QuizStore);
+  private readonly deckNav = inject(DeckNavState);
   private readonly router = inject(Router);
   private readonly destroyRef = inject(DestroyRef);
 
   readonly navigatorOpen = signal(false);
   readonly navFilter = signal<NavFilter>('all');
   readonly confirmEarlyFinish = signal(false);
-  readonly slideDirection = signal<SlideDir>('next');
-  readonly dragOffsetX = signal(0);
-  readonly dragOffsetY = signal(0);
-  readonly isDragging = signal(false);
-  readonly isSnappingBack = signal(false);
-  private readonly suppressEnterAnim = signal(false);
+  readonly slideDirection = signal<SwipeDirection>('next');
 
   private advanceTimer: ReturnType<typeof setTimeout> | null = null;
-  private snapTimer: ReturnType<typeof setTimeout> | null = null;
-  private pointerId: number | null = null;
-  private startX = 0;
-  private startY = 0;
-  private startTime = 0;
-  private axisLocked: 'x' | 'y' | null = null;
-  private forceVerticalCapture = false;
+
+  readonly swipe = new SwipeGestureController({
+    canSwipe: () => (this.store.activeSession()?.mode ?? 0) > 1,
+    canPrev: () => (this.store.activeSession()?.currentIndex ?? 0) > 0,
+    canNext: () => {
+      const session = this.store.activeSession();
+      return Boolean(session && session.currentIndex < session.mode - 1);
+    },
+    allowVerticalWithoutHandle: () =>
+      !this.navigatorOpen() &&
+      typeof window !== 'undefined' &&
+      document.documentElement.scrollHeight <= window.innerHeight + 24,
+    onPrev: (dir) => this.prev(dir),
+    onNext: (dir) => this.next(dir),
+  });
 
   constructor() {
     this.destroyRef.onDestroy(() => {
       this.cancelAdvance();
-      if (this.snapTimer) {
-        clearTimeout(this.snapTimer);
-        this.snapTimer = null;
-      }
+      this.swipe.dispose();
     });
   }
 
   readonly cardAnimClass = computed(() => {
-    if (this.isDragging() || this.isSnappingBack() || this.suppressEnterAnim()) {
+    if (this.swipe.isDragging() || this.swipe.isSnappingBack() || this.swipe.suppressEnterAnim()) {
       return '';
     }
     const dir = this.slideDirection();
@@ -370,29 +411,18 @@ export class QuizPage {
     return dir === 'next' ? 'nha-slide-next' : 'nha-slide-prev';
   });
 
-  readonly dragTransform = computed(() => {
-    const dx = this.dragOffsetX();
-    const dy = this.dragOffsetY();
-    if (dx === 0 && dy === 0) return null;
-    return `translate3d(${dx}px, ${dy}px, 0)`;
-  });
-
-  readonly snapTransition = computed(() =>
-    this.isSnappingBack() ? 'transform 0.2s cubic-bezier(0.22, 1, 0.36, 1)' : null,
-  );
-
   readonly dragDirectionHint = computed(() => {
-    if (!this.isDragging()) return null;
+    if (!this.swipe.isDragging()) return null;
     const session = this.store.activeSession();
     if (!session) return null;
-    const dx = this.dragOffsetX();
-    const dy = this.dragOffsetY();
+    const dx = this.swipe.dragOffsetX();
+    const dy = this.swipe.dragOffsetY();
     if (Math.abs(dx) > 48) {
-      if (dx < 0 && session.currentIndex < session.questionIds.length - 1) return 'Next Question →';
+      if (dx < 0 && session.currentIndex < session.mode - 1) return 'Next Question →';
       if (dx > 0 && session.currentIndex > 0) return '← Previous Question';
     }
     if (Math.abs(dy) > 48) {
-      if (dy < 0 && session.currentIndex < session.questionIds.length - 1) return 'Next Question ↑';
+      if (dy < 0 && session.currentIndex < session.mode - 1) return 'Next Question ↑';
       if (dy > 0 && session.currentIndex > 0) return 'Previous Question ↓';
     }
     return null;
@@ -434,12 +464,12 @@ export class QuizPage {
 
   readonly currentGroupColor = computed(() => {
     const axis = this.currentAxis();
-    return axis ? getGroupColor(axis.chapter) : '#111111';
+    return axis ? getGroupColor(axis.chapter) : DEFAULT_FALLBACK_INK;
   });
 
   readonly currentAxisColor = computed(() => {
     const axis = this.currentAxis();
-    return axis ? getAxisColor(axis.id) : '#111111';
+    return axis ? getAxisColor(axis.id) : DEFAULT_FALLBACK_INK;
   });
 
   readonly currentOptions = computed(() => {
@@ -458,21 +488,26 @@ export class QuizPage {
 
   readonly progressPercent = computed(() => {
     const session = this.store.activeSession();
-    if (!session || session.questionIds.length === 0) return 0;
-    return Math.round((this.store.activeAnsweredCount() / session.questionIds.length) * 100);
+    if (!session || session.mode <= 0) return 0;
+    return Math.round((this.store.activeAnsweredCount() / session.mode) * 100);
   });
 
   readonly unansweredCount = computed(() => {
     const session = this.store.activeSession();
     if (!session) return 0;
-    return session.questionIds.length - this.store.activeAnsweredCount();
+    return Math.max(0, session.mode - this.store.activeAnsweredCount());
   });
 
-  readonly canFinish = computed(() => {
+  readonly openedUnansweredCount = computed(() => {
     const session = this.store.activeSession();
-    if (!session) return false;
-    const isLast = session.currentIndex === session.questionIds.length - 1;
-    return this.store.activeAnsweredCount() > 0 && (isLast || this.unansweredCount() === 0);
+    if (!session) return 0;
+    return session.questionIds.filter((id) => !session.answers[id]).length;
+  });
+
+  readonly adaptiveRemainingCount = computed(() => {
+    const session = this.store.activeSession();
+    if (!session) return 0;
+    return Math.max(0, session.mode - session.questionIds.length);
   });
 
   readonly filteredNavItems = computed(() => {
@@ -485,7 +520,7 @@ export class QuizPage {
         qId,
         index,
         axisName: q ? AXIS_MAP[q.axisId].name : '',
-        axisColor: q ? getAxisColor(q.axisId) : '#4f4b6e',
+        axisColor: q ? getAxisColor(q.axisId) : DEFAULT_FALLBACK_INK,
         answered: Boolean(session.answers[qId]),
       };
     });
@@ -502,14 +537,22 @@ export class QuizPage {
     this.confirmEarlyFinish.set(false);
 
     this.cancelAdvance();
-    if (expectedIndex < session.questionIds.length - 1) {
+    if (expectedIndex < session.mode - 1) {
       this.advanceTimer = setTimeout(() => {
         const latest = this.store.activeSession();
         if (!latest || latest.currentIndex !== expectedIndex) return;
         this.slideDirection.set('next');
-        this.store.goToIndex(expectedIndex + 1);
-      }, 130);
+        this.store.advanceNext();
+      }, 150);
     }
+  }
+
+  swapQuestion(): void {
+    this.cancelAdvance();
+    this.confirmEarlyFinish.set(false);
+    this.swipe.resetOffsets();
+    this.slideDirection.set('up');
+    this.store.swapCurrentQuestion();
   }
 
   clearCurrent(): void {
@@ -519,35 +562,29 @@ export class QuizPage {
     this.store.clearAnswer(q.id);
   }
 
-  prev(dir: SlideDir = 'prev'): void {
+  prev(dir: SwipeDirection = 'prev'): void {
     const session = this.store.activeSession();
     if (!session || session.currentIndex <= 0) return;
     this.cancelAdvance();
-    this.suppressEnterAnim.set(false);
-    this.dragOffsetX.set(0);
-    this.dragOffsetY.set(0);
+    this.swipe.resetOffsets();
     this.slideDirection.set(dir);
     this.store.goToIndex(session.currentIndex - 1);
   }
 
-  next(dir: SlideDir = 'next'): void {
+  next(dir: SwipeDirection = 'next'): void {
     const session = this.store.activeSession();
-    if (!session || session.currentIndex >= session.questionIds.length - 1) return;
+    if (!session || session.currentIndex >= session.mode - 1) return;
     this.cancelAdvance();
-    this.suppressEnterAnim.set(false);
-    this.dragOffsetX.set(0);
-    this.dragOffsetY.set(0);
+    this.swipe.resetOffsets();
     this.slideDirection.set(dir);
-    this.store.goToIndex(session.currentIndex + 1);
+    this.store.advanceNext();
   }
 
   jumpTo(index: number): void {
     const session = this.store.activeSession();
     if (!session) return;
     this.cancelAdvance();
-    this.suppressEnterAnim.set(false);
-    this.dragOffsetX.set(0);
-    this.dragOffsetY.set(0);
+    this.swipe.resetOffsets();
     this.slideDirection.set(index >= session.currentIndex ? 'next' : 'prev');
     this.store.goToIndex(index);
     this.navigatorOpen.set(false);
@@ -561,6 +598,14 @@ export class QuizPage {
     if (idx >= 0) {
       this.slideDirection.set(idx >= session.currentIndex ? 'next' : 'prev');
       this.store.goToIndex(idx);
+    }
+  }
+
+  viewLiveResults(): void {
+    this.cancelAdvance();
+    const preview = this.store.openDraftPreview();
+    if (preview) {
+      void this.router.navigate(['/results'], {queryParams: {preview: '1'}});
     }
   }
 
@@ -580,9 +625,13 @@ export class QuizPage {
     }
   }
 
+  toggleLeftFilter(): void {
+    this.navFilter.update((curr) => (curr === 'unanswered' ? 'all' : 'unanswered'));
+  }
+
   navButtonClass(qId: string, index: number): string {
     const session = this.store.activeSession();
-    if (!session) return 'bg-canvas border-hairline text-ink-muted';
+    if (!session) return 'bg-canvas text-ink-muted';
     const isCurrent = session.currentIndex === index;
     const isAnswered = Boolean(session.answers[qId]);
     if (isCurrent) {
@@ -591,10 +640,11 @@ export class QuizPage {
     if (isAnswered) {
       return 'nha-tint-chip font-medium';
     }
-    return 'bg-canvas border-hairline text-ink-faint hover:text-ink hover:bg-sand';
+    return 'bg-canvas text-ink-faint hover:text-ink hover:bg-sand';
   }
 
   onKeydown(event: KeyboardEvent): void {
+    if (this.deckNav.overlayOpen()) return;
     const session = this.store.activeSession();
     if (!session) return;
     if (isEditableTarget(event.target)) {
@@ -624,7 +674,7 @@ export class QuizPage {
     }
     if (key === 'Enter' && this.selectedOptionId()) {
       event.preventDefault();
-      if (session.currentIndex < session.questionIds.length - 1) {
+      if (session.currentIndex < session.mode - 1) {
         this.next('next');
       } else {
         this.attemptFinish();
@@ -639,129 +689,6 @@ export class QuizPage {
         this.pickOption(options[idx].id);
       }
     }
-  }
-
-  onPointerDown(event: PointerEvent, fromHandle: boolean): void {
-    const session = this.store.activeSession();
-    if (!session || session.questionIds.length <= 1) return;
-    if (event.pointerType === 'mouse' && event.button !== 0) return;
-    if (!fromHandle && isInteractiveDragTarget(event.target)) {
-      return;
-    }
-    if (fromHandle) {
-      event.stopPropagation();
-    }
-    this.pointerId = event.pointerId;
-    this.startX = event.clientX;
-    this.startY = event.clientY;
-    this.startTime = Date.now();
-    this.axisLocked = null;
-    this.forceVerticalCapture = fromHandle;
-    this.isSnappingBack.set(false);
-  }
-
-  onPointerMove(event: PointerEvent): void {
-    const session = this.store.activeSession();
-    if (!session || this.pointerId === null || event.pointerId !== this.pointerId) return;
-    const dx = event.clientX - this.startX;
-    const dy = event.clientY - this.startY;
-
-    if (!this.axisLocked) {
-      if (Math.abs(dx) < 10 && Math.abs(dy) < 10) return;
-      if (Math.abs(dx) >= Math.abs(dy) * 1.15) {
-        this.axisLocked = 'x';
-      } else {
-        const canVerticalDrag =
-          this.forceVerticalCapture ||
-          (!this.navigatorOpen() && typeof window !== 'undefined' && document.documentElement.scrollHeight <= window.innerHeight + 24);
-        if (!canVerticalDrag) {
-          this.pointerId = null;
-          return;
-        }
-        this.axisLocked = 'y';
-      }
-      this.isDragging.set(true);
-      try {
-        (event.currentTarget as HTMLElement).setPointerCapture(event.pointerId);
-      } catch {
-        // Ignore capture failures on synthetic/unsupported pointers.
-      }
-    }
-
-    if (this.axisLocked === 'x') {
-      const atStart = session.currentIndex === 0 && dx > 0;
-      const atEnd = session.currentIndex >= session.questionIds.length - 1 && dx < 0;
-      const resisted = atStart || atEnd ? dx * 0.25 : dx * 0.85;
-      this.dragOffsetX.set(Math.max(-180, Math.min(180, resisted)));
-    } else if (this.axisLocked === 'y') {
-      const atStart = session.currentIndex === 0 && dy > 0;
-      const atEnd = session.currentIndex >= session.questionIds.length - 1 && dy < 0;
-      const resisted = atStart || atEnd ? dy * 0.25 : dy * 0.8;
-      this.dragOffsetY.set(Math.max(-160, Math.min(160, resisted)));
-    }
-  }
-
-  onPointerUp(event: PointerEvent): void {
-    const session = this.store.activeSession();
-    if (!session || this.pointerId === null || event.pointerId !== this.pointerId) return;
-    const dx = event.clientX - this.startX;
-    const dy = event.clientY - this.startY;
-    const elapsed = Math.max(1, Date.now() - this.startTime);
-    const axis = this.axisLocked;
-
-    this.pointerId = null;
-    this.axisLocked = null;
-    this.forceVerticalCapture = false;
-    this.isDragging.set(false);
-
-    if (axis === 'x') {
-      const velocity = Math.abs(dx) / elapsed;
-      const shouldAdvance = Math.abs(dx) > 64 || (velocity > 0.35 && Math.abs(dx) > 28);
-      if (shouldAdvance && dx < 0 && session.currentIndex < session.questionIds.length - 1) {
-        this.next('next');
-        return;
-      }
-      if (shouldAdvance && dx > 0 && session.currentIndex > 0) {
-        this.prev('prev');
-        return;
-      }
-    } else if (axis === 'y') {
-      const velocity = Math.abs(dy) / elapsed;
-      const shouldAdvance = Math.abs(dy) > 64 || (velocity > 0.35 && Math.abs(dy) > 28);
-      if (shouldAdvance && dy < 0 && session.currentIndex < session.questionIds.length - 1) {
-        this.next('up');
-        return;
-      }
-      if (shouldAdvance && dy > 0 && session.currentIndex > 0) {
-        this.prev('down');
-        return;
-      }
-    }
-
-    this.snapBack();
-  }
-
-  cancelDrag(): void {
-    this.pointerId = null;
-    this.axisLocked = null;
-    this.forceVerticalCapture = false;
-    this.isDragging.set(false);
-    if (this.dragOffsetX() !== 0 || this.dragOffsetY() !== 0) {
-      this.snapBack();
-    }
-  }
-
-  private snapBack(): void {
-    this.suppressEnterAnim.set(true);
-    this.isSnappingBack.set(true);
-    this.dragOffsetX.set(0);
-    this.dragOffsetY.set(0);
-    if (this.snapTimer) {
-      clearTimeout(this.snapTimer);
-    }
-    this.snapTimer = setTimeout(() => {
-      this.isSnappingBack.set(false);
-    }, 220);
   }
 
   private cancelAdvance(): void {

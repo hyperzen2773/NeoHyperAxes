@@ -1,7 +1,9 @@
-import {AXES, AXIS_CHAPTERS, AXIS_MAP, AXIS_ORDER} from '../data/axes';
+import {ATOMS, ATOM_MAP} from '../data/atoms';
+import {AXES, AXIS_GROUPS, AXIS_MAP, AXIS_ORDER} from '../data/axes';
 import {IDEOLOGIES} from '../data/ideologies';
 import {
-  AxisChapter,
+  AtomMatch,
+  AxisGroup,
   AxisId,
   AxisScore,
   ContradictionMatch,
@@ -12,16 +14,20 @@ import {
   QuizMode,
   ResultSnapshot,
   SupportingEvidence,
+  ValueRule,
 } from '../data/models';
 import {QUESTION_MAP} from '../data/questions';
 import {VALUE_RULES} from '../data/values';
 
-const BALANCED_THRESHOLD = 8;
+export const BALANCED_THRESHOLD = 8;
+export const BALANCED_MIN = 50 - (BALANCED_THRESHOLD - 1); // 43
+export const BALANCED_MAX = 50 + (BALANCED_THRESHOLD - 1); // 57
+export const STRONG_DISPLACEMENT_THRESHOLD = 23;
 
 export interface IdeologyCriterionInspection {
   readonly questionId: string;
   readonly axisId: AxisId;
-  readonly chapter: AxisChapter;
+  readonly chapter: AxisGroup;
   readonly prompt: string;
   readonly userAnswerLabel: string | null;
   readonly expectedLabels: readonly string[];
@@ -85,7 +91,7 @@ export function computeSummaryMetrics(
     answeredAxes += 1;
     const disp = Math.abs(entry.score - 50);
     totalDisp += disp;
-    if (disp >= 23) {
+    if (disp >= STRONG_DISPLACEMENT_THRESHOLD) {
       strong += 1;
     }
   }
@@ -117,6 +123,213 @@ export function buildResultSnapshot(
     strongAxisCount,
     isSharedSnapshot: false,
   };
+}
+
+export interface ResolvedValueContext {
+  readonly name: string;
+  readonly category: AxisGroup;
+  readonly summary: string;
+}
+
+export interface ResolvedIdeologyContext {
+  readonly name: string;
+  readonly family: string;
+  readonly category: AxisGroup;
+  readonly summary: string;
+}
+
+function normalizeCategorySelection(
+  category?: AxisGroup | 'All' | readonly AxisGroup[],
+): readonly AxisGroup[] {
+  if (!category || category === 'All') return [];
+  return typeof category === 'string' ? [category] : category;
+}
+
+export function resolveValueContext(
+  rule: ValueRule,
+  category?: AxisGroup | 'All' | readonly AxisGroup[],
+): ResolvedValueContext {
+  const categories = normalizeCategorySelection(category);
+  if (categories.length > 0) {
+    for (const cat of categories) {
+      const match = rule.contexts.find((ctx) => ctx.category === cat);
+      if (match) {
+        return {
+          name: match.name ?? rule.name,
+          category: match.category,
+          summary: match.summary ?? rule.summary,
+        };
+      }
+    }
+  }
+  return {
+    name: rule.name,
+    category: rule.chapter,
+    summary: rule.summary,
+  };
+}
+
+export function resolveIdeologyContext(
+  ideology: IdeologyDef,
+  category?: AxisGroup | 'All' | readonly AxisGroup[],
+): ResolvedIdeologyContext {
+  const categories = normalizeCategorySelection(category);
+  if (categories.length > 0) {
+    for (const cat of categories) {
+      const match = ideology.contexts.find((ctx) => ctx.category === cat);
+      if (match) {
+        return {
+          name: match.name ?? ideology.name,
+          family: match.family ?? ideology.family,
+          category: match.category,
+          summary: match.summary ?? ideology.summary,
+        };
+      }
+    }
+  }
+  return {
+    name: ideology.name,
+    family: ideology.family,
+    category: ideology.chapter,
+    summary: ideology.summary,
+  };
+}
+
+export function doesValueBelongToCategory(rule: ValueRule, category: AxisGroup): boolean {
+  return rule.chapter === category || rule.contexts.some((ctx) => ctx.category === category);
+}
+
+export function doesIdeologyBelongToCategory(ideology: IdeologyDef, category: AxisGroup): boolean {
+  return ideology.chapter === category || ideology.contexts.some((ctx) => ctx.category === category);
+}
+
+export function doesIdeologyBelongToFamily(ideology: IdeologyDef, family: string): boolean {
+  return (
+    ideology.family === family ||
+    ideology.families.includes(family) ||
+    ideology.contexts.some((ctx) => ctx.family === family)
+  );
+}
+
+/**
+ * Audits Atom relations, Particle Value compositions, Ideology complexes, non-empty names,
+ * and non-ism family labels across the dataset.
+ */
+export function validateAtomParticleGraph(): readonly string[] {
+  const errors: string[] = [];
+
+  for (const atom of ATOMS) {
+    if (!atom.name.trim()) {
+      errors.push(`Atom "${atom.id}" name must not be empty.`);
+    }
+    for (const incId of atom.incompatibleWith ?? []) {
+      const target = ATOM_MAP[incId];
+      if (!target) {
+        errors.push(`Atom "${atom.id}" references missing incompatibleWith "${incId}".`);
+      } else if (!(target.incompatibleWith ?? []).includes(atom.id)) {
+        errors.push(`Asymmetric incompatibleWith between "${atom.id}" and "${incId}".`);
+      }
+    }
+    for (const synId of atom.synthesizes ?? []) {
+      if (!ATOM_MAP[synId]) {
+        errors.push(`Atom "${atom.id}" references missing synthesizes "${synId}".`);
+      }
+    }
+  }
+
+  for (const rule of VALUE_RULES) {
+    if (!rule.name.trim()) {
+      errors.push(`Value "${rule.id}" name must not be empty.`);
+    }
+    for (const ctx of rule.contexts) {
+      if (ctx.name !== undefined && !ctx.name.trim()) {
+        errors.push(`Value "${rule.id}" context name must not be empty.`);
+      }
+    }
+    const atomSet = new Set(rule.atomIds);
+    for (const atomId of rule.atomIds) {
+      const atom = ATOM_MAP[atomId];
+      if (!atom) {
+        errors.push(`Value "${rule.id}" references unknown Atom "${atomId}".`);
+        continue;
+      }
+      for (const incId of atom.incompatibleWith ?? []) {
+        if (atomSet.has(incId)) {
+          errors.push(`Value "${rule.id}" combines incompatible Atoms "${atomId}" and "${incId}".`);
+        }
+      }
+    }
+  }
+
+  for (const ideology of IDEOLOGIES) {
+    if (!ideology.name.trim()) {
+      errors.push(`Ideology "${ideology.id}" name must not be empty.`);
+    }
+    for (const ctx of ideology.contexts) {
+      if (ctx.name !== undefined && !ctx.name.trim()) {
+        errors.push(`Ideology "${ideology.id}" context name must not be empty.`);
+      }
+    }
+    const atomSet = new Set(ideology.atomIds);
+    for (const atomId of ideology.atomIds) {
+      const atom = ATOM_MAP[atomId];
+      if (!atom) {
+        errors.push(`Ideology "${ideology.id}" references unknown Atom "${atomId}".`);
+        continue;
+      }
+      for (const incId of atom.incompatibleWith ?? []) {
+        if (atomSet.has(incId)) {
+          errors.push(`Ideology "${ideology.id}" combines incompatible Atoms "${atomId}" and "${incId}".`);
+        }
+      }
+    }
+  }
+
+  return errors;
+}
+
+/**
+ * Evaluates starter Atoms strictly from selected quiz answers.
+ */
+export function evaluateAtoms(
+  snapshot: ResultSnapshot,
+): readonly AtomMatch[] {
+  if (snapshot.isSharedSnapshot || Object.keys(snapshot.answers).length === 0) {
+    return [];
+  }
+
+  const matches: AtomMatch[] = [];
+
+  for (const atom of ATOMS) {
+    const evidence: SupportingEvidence[] = [];
+    let allMet = true;
+
+    for (const cond of atom.conditions) {
+      const chosenId = snapshot.answers[cond.questionId];
+      if (!chosenId || !cond.optionIds.includes(chosenId)) {
+        allMet = false;
+        break;
+      }
+      const q = QUESTION_MAP[cond.questionId];
+      const opt = q?.options.find((o) => o.id === chosenId);
+      if (!q || !opt) {
+        allMet = false;
+        break;
+      }
+      evidence.push({
+        label: q.prompt,
+        detail: opt.label,
+        axisId: q.axisId,
+        questionId: q.id,
+      });
+    }
+
+    if (allMet && evidence.length > 0) {
+      matches.push({atom, evidence});
+    }
+  }
+
+  return matches;
 }
 
 /**
@@ -166,7 +379,7 @@ export function evaluateDerivedValues(
 function scoreIdeologyByAnswers(
   answers: Readonly<Record<string, string>>,
   ideology: IdeologyDef,
-  chapterFilter?: AxisChapter,
+  chapterFilter?: AxisGroup,
 ): IdeologyMatch {
   const scopedCriteria = chapterFilter
     ? ideology.criteria.filter((crit) => {
@@ -221,7 +434,7 @@ function compareIdeologyMatches(a: IdeologyMatch, b: IdeologyMatch): number {
 }
 
 /**
- * Matches all 360 Ideologies strictly from raw quiz answers (`snapshot.answers`),
+ * Matches all Ideologies strictly from raw quiz answers (`snapshot.answers`),
  * completely independent of 20-axis averages and derived Values.
  */
 export function matchIdeologies(
@@ -253,7 +466,7 @@ export function findClosestByGroup(
   const picked = new Set<string>(excludeIdeologyId ? [excludeIdeologyId] : []);
   const output: GroupMatch[] = [];
 
-  for (const chapter of AXIS_CHAPTERS) {
+  for (const chapter of AXIS_GROUPS) {
     const candidates = IDEOLOGIES.filter((idg) => !picked.has(idg.id))
       .map((idg) => scoreIdeologyByAnswers(snapshot.answers, idg, chapter))
       .filter((m) => m.evaluatedQuestions > 0)
@@ -315,7 +528,7 @@ export function compareIdeologyWithAnswers(
 }
 
 /**
- * Finds rare answer pairings directly across the 360 Ideologies' question criteria.
+ * Finds rare answer pairings directly across the Ideologies' question criteria.
  * Uses only strong non-neutral answers (|axisValue| >= 50), at most one representative
  * question per axis so findings remain diverse across the 20 axes.
  */
@@ -431,7 +644,7 @@ export function getDominantPoleLabel(axisId: AxisId, score: number): string {
 export function getIntensityLabel(score: number): string {
   const d = Math.abs(score - 50);
   if (d < BALANCED_THRESHOLD) return 'Balanced';
-  if (d < 23) return 'Leaning';
+  if (d < STRONG_DISPLACEMENT_THRESHOLD) return 'Leaning';
   if (d < 38) return 'Strong';
   return 'Very Strong';
 }
@@ -439,3 +652,92 @@ export function getIntensityLabel(score: number): string {
 export function getAllAxesOrdered() {
   return AXES;
 }
+
+export type ConfidenceLevel = 'Preliminary' | 'Moderate' | 'High' | 'Complete';
+
+export interface ConfidenceAssessment {
+  readonly level: ConfidenceLevel;
+  readonly axesCovered: number;
+  readonly totalAxes: number;
+  readonly criteriaEvaluated: number;
+  readonly totalCriteria: number;
+  readonly criteriaCoveragePct: number;
+  readonly summary: string;
+}
+
+export function assessResultConfidence(
+  snapshot: ResultSnapshot,
+  topMatch: IdeologyMatch | null,
+): ConfidenceAssessment {
+  const axesCovered = AXIS_ORDER.filter((id) => snapshot.scores[id].sampleCount > 0).length;
+  const criteriaEvaluated = topMatch?.evaluatedQuestions ?? 0;
+  const totalCriteria = topMatch?.totalCriteria ?? 0;
+  const criteriaCoveragePct =
+    totalCriteria > 0 ? Math.round((criteriaEvaluated / totalCriteria) * 100) : 0;
+
+  let level: ConfidenceLevel;
+  let summary: string;
+
+  if (snapshot.answeredCount >= 100 && axesCovered === 20 && (!topMatch || criteriaCoveragePct >= 90)) {
+    level = 'Complete';
+    summary = 'Full or near-full cross-disciplinary coverage across all 20 axes.';
+  } else if (snapshot.answeredCount >= 28 && axesCovered >= 16 && (!topMatch || criteriaCoveragePct >= 60)) {
+    level = 'High';
+    summary = 'Strong axis breadth and reliable Ideology criteria coverage.';
+  } else if (snapshot.answeredCount >= 10 && (!topMatch || criteriaCoveragePct >= 30)) {
+    level = 'Moderate';
+    summary = 'Good directional signal; answering more questions sharpens Ideology separation.';
+  } else {
+    level = 'Preliminary';
+    summary = 'Early snapshot from a small question sample, so treat percentages as tentative.';
+  }
+
+  return {
+    level,
+    axesCovered,
+    totalAxes: AXIS_ORDER.length,
+    criteriaEvaluated,
+    totalCriteria,
+    criteriaCoveragePct,
+    summary,
+  };
+}
+
+/**
+ * Derives approximate 0..100 axis coordinates for an Ideology directly from its
+ * exact question criteria (omitting axes the Ideology has no criteria on).
+ */
+export function computeIdeologyReferenceScores(
+  ideology: IdeologyDef,
+): Partial<Readonly<Record<AxisId, number>>> {
+  const sums = new Map<AxisId, number>();
+  const counts = new Map<AxisId, number>();
+
+  for (const crit of ideology.criteria) {
+    const q = QUESTION_MAP[crit.questionId];
+    if (!q || crit.exactOptionIds.length === 0) continue;
+    let optSum = 0;
+    let optCount = 0;
+    for (const optId of crit.exactOptionIds) {
+      const opt = q.options.find((o) => o.id === optId);
+      if (opt) {
+        optSum += opt.axisValue;
+        optCount += 1;
+      }
+    }
+    if (optCount > 0) {
+      const avgVal = optSum / optCount;
+      sums.set(q.axisId, (sums.get(q.axisId) ?? 0) + avgVal);
+      counts.set(q.axisId, (counts.get(q.axisId) ?? 0) + 1);
+    }
+  }
+
+  const out: Partial<Record<AxisId, number>> = {};
+  for (const [axisId, sum] of sums.entries()) {
+    const cnt = counts.get(axisId) ?? 1;
+    const avg = sum / cnt;
+    out[axisId] = Math.max(0, Math.min(100, Math.round((avg + 100) / 2)));
+  }
+  return out;
+}
+

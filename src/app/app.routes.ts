@@ -1,27 +1,21 @@
 import {Routes} from '@angular/router';
-import {DataPage} from './pages/data-page';
-import {GithubPage} from './pages/github-page';
-import {HistoryPage} from './pages/history-page';
-import {HomePage} from './pages/home-page';
-import {QuizPage} from './pages/quiz-page';
-import {ResultsPage} from './pages/results-page';
 
 export const routes: Routes = [
   {
     path: '',
-    component: HomePage,
+    loadComponent: () => import('./pages/home-page').then((m) => m.HomePage),
   },
   {
     path: 'quiz',
-    component: QuizPage,
+    loadComponent: () => import('./pages/quiz-page').then((m) => m.QuizPage),
   },
   {
     path: 'results',
-    component: ResultsPage,
+    loadComponent: () => import('./pages/results-page').then((m) => m.ResultsPage),
   },
   {
     path: 'data',
-    component: DataPage,
+    loadComponent: () => import('./pages/data-page').then((m) => m.DataPage),
   },
   {
     path: 'axes',
@@ -30,11 +24,7 @@ export const routes: Routes = [
   },
   {
     path: 'history',
-    component: HistoryPage,
-  },
-  {
-    path: 'github',
-    component: GithubPage,
+    loadComponent: () => import('./pages/history-page').then((m) => m.HistoryPage),
   },
   {
     path: '**',

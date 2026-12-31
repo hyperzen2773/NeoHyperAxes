@@ -1,0 +1,18 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000" viewBox="0 0 264.58333 264.58333" role="img" aria-label="polycentrism">
+  <defs>
+    <clipPath id="nbv-poly-clip">
+      <circle cx="256" cy="256" r="232"/>
+    </clipPath>
+  </defs>
+  <g transform="translate(6.9125 6.9125) scale(0.48976238)">
+    <circle cx="256" cy="256" r="244" fill="#fff"/>
+    <circle cx="256" cy="256" r="232" fill="#2b6a4a"/>
+    <g clip-path="url(#nbv-poly-clip)">
+      <polygon points="512,0 512,512 0,512" fill="#163525"/>
+    </g>
+    <g fill="#fff" stroke="#fff" stroke-width="0" transform="translate(111.00 111.00) scale(1.1328)">
+      <path d="M120,80A40,40,0,1,1,80,40,40,40,0,0,1,120,80Zm56,40a40,40,0,1,0-40-40A40,40,0,0,0,176,120ZM80,136a40,40,0,1,0,40,40A40,40,0,0,0,80,136Zm96,0a40,40,0,1,0,40,40A40,40,0,0,0,176,136Z"/>
+    </g>
+  </g>
+  <circle cx="132.29167" cy="132.29167" r="125.37917" fill="none" stroke="#000000" stroke-width="5.29167"/>
+</svg>

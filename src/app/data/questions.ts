@@ -45,8 +45,12 @@ export function deterministicShuffle<T>(items: readonly T[], seed: number): T[] 
   return result;
 }
 
+/**
+ * Returns the static tier-scoped question bank (Tier 1 for <=30, Tier 1–2 for <=60,
+ * and all 120 questions above 60). Used for legacy v1/v2 codecs and reference checks.
+ */
 export function getQuestionsForMode(mode: QuizMode): readonly QuestionDef[] {
-  const maxTier = mode === 30 ? 1 : mode === 60 ? 2 : 3;
+  const maxTier = mode <= 30 ? 1 : mode <= 60 ? 2 : 3;
   return ALL_QUESTIONS.filter((q) => q.tier <= maxTier);
 }
 
@@ -54,7 +58,7 @@ export function getQuestionCountByAxis(
   axisId: AxisId,
   mode: QuizMode,
 ): number {
-  const maxTier = mode === 30 ? 1 : mode === 60 ? 2 : 3;
+  const maxTier = mode <= 30 ? 1 : mode <= 60 ? 2 : 3;
   return ALL_QUESTIONS.filter((q) => q.axisId === axisId && q.tier <= maxTier).length;
 }
 

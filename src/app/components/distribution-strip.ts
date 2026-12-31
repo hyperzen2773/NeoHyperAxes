@@ -3,7 +3,13 @@ import {MatIconModule} from '@angular/material/icon';
 import {AXES} from '../data/axes';
 import {AXIS_ICON_MAP, getAxisColor, getPoleColor} from '../data/palette';
 import {AxisId, AxisScore} from '../data/models';
-import {getDominantPoleLabel, isBalancedScore} from '../services/scoring';
+import {
+  BALANCED_MAX,
+  BALANCED_MIN,
+  getDominantPoleLabel,
+  isBalancedScore,
+  STRONG_DISPLACEMENT_THRESHOLD,
+} from '../services/scoring';
 
 @Component({
   selector: 'app-distribution-strip',
@@ -13,15 +19,14 @@ import {getDominantPoleLabel, isBalancedScore} from '../services/scoring';
     <div class="nha-card rounded-2xl p-5 sm:p-7">
       <div class="flex flex-wrap items-baseline justify-between gap-4 pb-5 border-b border-hairline">
         <div>
-          <h3 class="font-display text-lg sm:text-xl font-bold text-ink flex items-center gap-2">
-            <span class="w-2.5 h-2.5 rounded-full bg-cat-axes shrink-0" aria-hidden="true"></span>
-            <span>20-Axis Overview</span>
+          <h3 class="font-display text-lg sm:text-xl font-bold text-ink">
+            Axis Overview
           </h3>
           <p class="text-xs text-ink-muted mt-1">
-            0 <span class="text-cat-pole font-medium">Left pole</span> · 43–57 Balanced · 100 <span class="text-cat-pole font-medium">Right pole</span> — tap or hover any marker to see your score.
+            0 <span class="text-cat-pole font-medium">Left pole</span> · {{ balancedMin }}–{{ balancedMax }} Balanced · 100 <span class="text-cat-pole font-medium">Right pole</span>. Tap or hover any marker to see your score.
           </p>
         </div>
-        <div class="flex items-center gap-4 text-xs font-mono tabular-nums text-ink-muted">
+        <div class="flex items-center gap-4 nha-meta">
           <span>
             Avg. lean
             <strong class="text-ink font-semibold ml-1">{{ meanDisplacement().toFixed(1) }}</strong>
@@ -66,7 +71,7 @@ import {getDominantPoleLabel, isBalancedScore} from '../services/scoring';
           }
         </div>
 
-        <div class="flex items-center justify-between text-xs font-mono tabular-nums text-ink-faint mt-2">
+        <div class="flex items-center justify-between nha-meta text-ink-faint mt-2">
           <span>0</span>
           <span>25</span>
           <span class="text-ink font-semibold">50</span>
@@ -80,15 +85,15 @@ import {getDominantPoleLabel, isBalancedScore} from '../services/scoring';
         @if (hoveredItem(); as active) {
           <div class="flex flex-wrap items-center gap-2.5 text-sm">
             <span
-              class="w-6 h-6 rounded-md flex items-center justify-center text-white shrink-0"
+              class="w-6 h-6 rounded-full ring-2 ring-white/90 dark:ring-black/50 shadow-2xs flex items-center justify-center text-white shrink-0"
               [style.background-color]="active.axisColor"
             >
               <mat-icon translate="no" class="notranslate text-[14px]! w-3.5! h-3.5! leading-3.5!">{{ active.icon }}</mat-icon>
             </span>
-            <span class="font-mono text-xs font-semibold tabular-nums nha-tint-text" [style.--c]="active.axisColor">{{ active.axis.index }}</span>
+            <span class="nha-meta font-semibold nha-tint-text" [style.--c]="active.axisColor">{{ active.axis.index }}</span>
             <span class="font-display font-bold text-ink">{{ active.axis.name }}</span>
             <span aria-hidden="true" class="text-ink-faint">·</span>
-            <span class="font-mono text-xs font-semibold tabular-nums nha-tint-text" [style.--c]="active.poleColor">
+            <span class="nha-meta font-semibold nha-tint-text" [style.--c]="active.poleColor">
               {{ active.score }} / 100
             </span>
             <span aria-hidden="true" class="text-ink-faint">·</span>
@@ -100,7 +105,7 @@ import {getDominantPoleLabel, isBalancedScore} from '../services/scoring';
           </span>
         }
 
-        <div class="flex items-center gap-4 text-xs font-mono text-ink-muted">
+        <div class="flex items-center gap-4 nha-meta">
           <span class="inline-flex items-center gap-1.5">
             <span class="inline-block w-2.5 h-2.5 bg-pole-a rounded-full"></span>
             Left ({{ poleACount() }})
@@ -123,6 +128,8 @@ export class DistributionStrip {
   readonly meanDisplacement = input.required<number>();
   readonly strongCount = input.required<number>();
 
+  readonly balancedMin = BALANCED_MIN;
+  readonly balancedMax = BALANCED_MAX;
   readonly hoveredId = signal<AxisId | null>(null);
 
   readonly plottedAxes = computed(() => {
@@ -133,8 +140,8 @@ export class DistributionStrip {
       const balanced = isBalancedScore(score);
       const isHovered = this.hoveredId() === axis.id;
       const axisColor = getAxisColor(axis.id);
-      const poleColor = balanced ? '#58585e' : getPoleColor(axis.id, score < 50 ? 'a' : 'b');
-      const heightClass = `${dist >= 35 ? 'h-12' : dist >= 23 ? 'h-9' : 'h-6'} ${isHovered ? 'opacity-100' : 'opacity-90'}`;
+      const poleColor = balanced ? 'var(--nha-muted)' : getPoleColor(axis.id, score < 50 ? 'a' : 'b');
+      const heightClass = `${dist >= 35 ? 'h-12' : dist >= STRONG_DISPLACEMENT_THRESHOLD ? 'h-9' : 'h-6'} ${isHovered ? 'opacity-100' : 'opacity-90'}`;
       return {
         axis,
         score,

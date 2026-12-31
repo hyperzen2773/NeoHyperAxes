@@ -1,0 +1,766 @@
+Directory structure:
+└── .claude/
+    ├── commands/
+    │   ├── audit_continue.md
+    │   ├── audit_country.md
+    │   ├── audit_ideology.md
+    │   ├── audit_list.md
+    │   ├── audit_party.md
+    │   ├── audit_personality.md
+    │   ├── new_analytics.md
+    │   ├── new_country.md
+    │   ├── new_ideology.md
+    │   ├── new_party.md
+    │   └── new_personality.md
+    └── skills/
+        ├── audit-continue/
+        │   └── SKILL.md
+        ├── audit-country/
+        │   └── SKILL.md
+        ├── audit-ideology/
+        │   └── SKILL.md
+        ├── audit-list/
+        │   └── SKILL.md
+        ├── audit-party/
+        │   └── SKILL.md
+        ├── audit-personality/
+        │   └── SKILL.md
+        ├── new-country/
+        │   └── SKILL.md
+        ├── new-ideology/
+        │   └── SKILL.md
+        ├── new-party/
+        │   └── SKILL.md
+        └── new-personality/
+            └── SKILL.md
+
+================================================
+FILE: .claude/commands/audit_continue.md
+================================================
+---
+description: Continua a auditoria a partir de STATE.json.pending, escolhendo o catálogo automaticamente.
+---
+
+Leia integralmente `.claude/skills/audit-continue/SKILL.md` e execute exatamente o que ele descreve. Argumentos recebidos (se houver): $ARGUMENTS
+
+
+
+================================================
+FILE: .claude/commands/audit_country.md
+================================================
+---
+description: Reaudita perfis do catálogo country em lotes de 15.
+---
+
+Leia integralmente `.claude/skills/audit-country/SKILL.md` e execute exatamente o que ele descreve. Argumentos recebidos (se houver): $ARGUMENTS
+
+
+
+================================================
+FILE: .claude/commands/audit_ideology.md
+================================================
+---
+description: Reaudita perfis do catálogo ideology em lotes de 15.
+---
+
+Leia integralmente `.claude/skills/audit-ideology/SKILL.md` e execute exatamente o que ele descreve. Argumentos recebidos (se houver): $ARGUMENTS
+
+
+
+================================================
+FILE: .claude/commands/audit_list.md
+================================================
+---
+description: Lista perfis pendentes de auditoria e dispara subagentes em lotes de 6.
+---
+
+Leia integralmente `.claude/skills/audit-list/SKILL.md` e execute exatamente o que ele descreve. Argumentos recebidos (se houver): $ARGUMENTS
+
+
+
+================================================
+FILE: .claude/commands/audit_party.md
+================================================
+---
+description: Reaudita perfis do catálogo party (partidos, movimentos, organizações) em lotes de 15.
+---
+
+Leia integralmente `.claude/skills/audit-party/SKILL.md` e execute exatamente o que ele descreve. Argumentos recebidos (se houver): $ARGUMENTS
+
+
+
+================================================
+FILE: .claude/commands/audit_personality.md
+================================================
+---
+description: Reaudita perfis do catálogo personality em lotes de 15.
+---
+
+Leia integralmente `.claude/skills/audit-personality/SKILL.md` e execute exatamente o que ele descreve. Argumentos recebidos (se houver): $ARGUMENTS
+
+
+
+================================================
+FILE: .claude/commands/new_analytics.md
+================================================
+---
+description: Gera planilha Excel com o ranking de ideologias/personalidades/países mais tirados no quiz a partir de CSVs do Umami.
+---
+
+Leia integralmente `.claude/skills/new-analytics/SKILL.md` e execute exatamente o que ele descreve. Argumentos recebidos (se houver): $ARGUMENTS
+
+
+
+================================================
+FILE: .claude/commands/new_country.md
+================================================
+---
+description: Cria um país novo do zero (metadados, bandeira, auditoria de 240 perguntas, testes).
+---
+
+Leia integralmente `.claude/skills/new-country/SKILL.md` e execute exatamente o que ele descreve para criar o país a seguir. Nome/identificação informado pelo usuário: $ARGUMENTS
+
+
+
+================================================
+FILE: .claude/commands/new_ideology.md
+================================================
+---
+description: Cria uma ideologia nova do zero (metadados, auditoria de 240 perguntas, testes).
+---
+
+Leia integralmente `.claude/skills/new-ideology/SKILL.md` e execute exatamente o que ele descreve para criar a ideologia a seguir. Nome/identificação informado pelo usuário: $ARGUMENTS
+
+
+
+================================================
+FILE: .claude/commands/new_party.md
+================================================
+---
+description: Cria um partido, movimento ou organização nova do zero (metadados, logo 1:1, auditoria de 240 perguntas, testes).
+---
+
+Leia integralmente `.claude/skills/new-party/SKILL.md` e execute exatamente o que ele descreve para criar o perfil a seguir. Nome/identificação informado pelo usuário: $ARGUMENTS
+
+
+
+================================================
+FILE: .claude/commands/new_personality.md
+================================================
+---
+description: Cria uma personalidade nova do zero (metadados, retrato, auditoria de 240 perguntas, testes).
+---
+
+Leia integralmente `.claude/skills/new-personality/SKILL.md` e execute exatamente o que ele descreve para criar a personalidade a seguir. Nome/identificação informado pelo usuário: $ARGUMENTS
+
+
+
+================================================
+FILE: .claude/skills/audit-continue/SKILL.md
+================================================
+---
+name: audit-continue
+description: Continua a auditoria pergunta-a-pergunta a partir de STATE.json.pending, escolhendo automaticamente o catálogo com pendências e disparando o próximo lote de 15, sem o usuário precisar especificar personality/ideology/country/party.
+---
+
+# /audit_continue
+
+Retoma a auditoria de onde parou, sem o usuário precisar dizer qual catálogo.
+
+## Antes de qualquer coisa
+
+Leia **profile-audit/README.md inteiro** (raiz do projeto) — contém o protocolo completo (eixos, template de prompt, disparo simultâneo, validação, cálculo de vetor, merge, `STATE.json`, arquivamento).
+
+## Execução
+
+1. Leia `profile-audit/STATE.json`.
+2. Determine qual catálogo tem trabalho pendente, na ordem de prioridade `personality → ideology → country → party` (mesma ordem em que os catálogos são normalmente fechados um de cada vez no histórico do projeto — ver `README.md`, seção "Os quatro catálogos": trabalhe um catálogo por vez, não misture):
+   - Se `STATE.json.personality.pending` não estiver vazio, `CATALOG = personality`.
+   - Senão, se `STATE.json.ideology.pending` não estiver vazio, `CATALOG = ideology`.
+   - Senão, se `STATE.json.country.pending` não estiver vazio, `CATALOG = country`.
+   - Senão, se `STATE.json.party.pending` não estiver vazio, `CATALOG = party` (siga também `.claude/skills/audit-party/SKILL.md`: regra de prática e ideias, país associado e logo 1:1).
+   - Se os três estiverem vazios, informe ao usuário que a auditoria dos três catálogos está 100% concluída e pare — não há nada a fazer.
+3. Informe ao usuário qual catálogo foi escolhido e quantos perfis restam pendentes nele.
+4. Pegue os 15 primeiros IDs de `STATE.json.<CATALOG>.pending` (ou o restante, se houver menos de 15).
+5. Siga **exatamente** os passos 2 a 8 de `profile-audit/README.md` para esse catálogo, usando a tabela de parâmetros da seção "Os três catálogos" do README (metadados fonte, arquivo de destino, chave, campos do prompt, tipo de perfil):
+
+   | Catálogo | Metadados (fonte) | Perfis salvos (destino) | Campos do prompt |
+   |---|---|---|---|
+   | `personality` | `backend/src/main/resources/data/personalities.json` | `backend/src/main/resources/data/personality-profiles.json` (`personalityId`) | `id`, `name`, `role`, `lifespan`, `description` (+ `category` obrigatória no JSON, fora do prompt) |
+   | `ideology` | `backend/src/main/resources/data/ideologies.json` | `backend/src/main/resources/data/ideology-profiles.json` (`ideologyId`) | `id`, `name`, `category`, `description` |
+   | `country` | `backend/src/main/resources/data/countries.json` | `backend/src/main/resources/data/countries-profiles.json` (`countryId`) | `id`, `name`, `category`, `description` (+ `period` se `historical`) |
+   | `party` | `backend/src/main/resources/data/parties.json` | `backend/src/main/resources/data/parties-profiles.json` (`partyId`) | `id`, `name`, `category`, país associado, `historical`/`period`, `description` |
+
+   - Gerar `prompts/<CATALOG>/<id>.txt` para cada perfil do lote.
+   - Disparar os subagentes **simultaneamente**, mesma mensagem, modelo de qualidade (nunca Haiku/rápido).
+   - Validar as saídas em `subagent-out/<CATALOG>/<id>.json`.
+   - Calcular vetores e mesclar no arquivo de perfis correspondente.
+   - **Revisar `religions` de cada perfil do lote** com o vetor novo: valores fechados `catholic`, `protestant`, `orthodox` (o cristianismo é dividido por denominação; perfil ambíguo ou sem denominação leva mais de uma, ou as três), `sunni`, `shia` (o islamismo é dividido por vertente: perfil sem vertente específica ou ambíguo leva as duas), `judaism`, `buddhism`, `hinduism`, `other` (xintoísmo, sikhismo, religiões antigas) ou `[]`; pode haver mais de um. Primeiro o vetor: com `religiao` ≤ 35 a marcação é obrigatória; com `religiao` > 35 o padrão é `[]`, salvo quando a religião é a identidade do perfil (doutrina religiosa por definição, liderança ou fundação religiosa, ou, em personalidades, posição política ou religiosa forte ligada à fé, como Milei, Biden e Mamdani; só `["other"]` pode ficar sempre). Depois, regra **por catálogo** (teste: a religião é parte relevante do que o perfil representa?): **país** = só a religião majoritária ou a tradição dominante, quando o vetor pede marcação, e `[]` para regimes marcados pela perseguição religiosa (Coreia do Norte, URSS); **ideologia** = doutrina com base religiosa explícita ou que defende uma religião como parte da identidade política (Democracia Cristã, Islamismo, Distributismo); **personalidade** = fé pública que aparece na atuação, liderança religiosa ou apoio declarado a uma causa religiosa, nunca só origem étnica ou cultural (Einstein e Friedman = `[]`), e apoio político a Israel não é causa judaica. Aliança só diplomática/militar não conta (Trump = `["protestant"]`, o sionismo cristão é causa cristã; Arábia Saudita = `["sunni"]`). Lembre que o filtro **esconde** perfis marcados só com outra religião: marcar a mais tira o perfil de quem escolheu outra tradição; `other` só é curinga quando está sozinho. Se o vetor tiver `religiao` ≤ 35 e o texto disser que o perfil é secular, reaudite o vetor em vez de apagar a religião. Com o vetor calculado, `religiao` ≤ 35 (lado religioso) **exige** ao menos um valor — o `validate.py` ([RELIGIAO]) e o `ReligionFilterTest` bloqueiam —, mas o valor vem de pesquisa, **nunca** do vetor. Vive só no JSON PT, como `category`. Ver "O campo `religions`" em `NEW_PROFILE.md`. Se o campo faltar, estiver errado pela regra, ou o vetor novo cair em `religiao` ≤ 35 com lista vazia, corrija no JSON de metadados PT e cite a mudança (antes → depois, com a razão) no resumo final. Vertente cristã: siga a subseção "Vertente cristã" de `profile-audit/NEW_PROFILE.md` e "Vertente islâmica" (mesmo arquivo) (país: igreja estatal e participação; personalidade: autodeclaração pública; ideologia: a doutrina, não a referência). Máximo de 3 marcas cristãs, na dúvida duas, nunca "católico por padrão"; marque o que não tiver base como provisório no resumo.
+   - Atualizar `STATE.json` (mover IDs de `pending` para `done`, atualizar `lastUpdated`).
+   - Arquivar em `answers/<CATALOG>/<id>.json` (permanente) e limpar temporários (mantendo só um par de exemplo por catálogo).
+6. Para **cada perfil do lote** já mesclado, rode `python profile-audit/compatibility.py <CATALOG> <id>` e leia os matches retornados: para `ideology`, são 2 personalidades, 3 ideologias com categoria e 2 países; para `personality` ou `country`, são 2 matches em cada catálogo (mesmo algoritmo de `ProfileMatchScorer.java`). Nunca estime matches de cabeça. Quando `<CATALOG>` for `ideology`, use as três categorias para revisar e registrar a classificação em `profile-audit/reports/category-reviews/<id>.md` conforme `IDEOLOGY_CATEGORY_REVIEW.md`; isso orienta, mas não altera a categoria automaticamente.
+   - **Perguntas de arquétipo:** a auditoria responde as 240 perguntas **e** as perguntas de arquétipo, como um usuário do quiz. O prompt termina com o bloco de `python profile-audit/profile_vector.py --prompt-block`, a saída traz o bloco `archetype`, o `validate.py` reprova se faltar, e o vetor mesclado (via `profile_vector.compute_vector`) soma as alternativas escolhidas como respostas extras, igual ao `ScoringService`. Liste as escolhas no resumo final. O bloco são as 9 árvores do quiz (uma folha por tema, peso 2). Ver "Perguntas de arquétipo" em `profile-audit/README.md`.
+7. Ao final, apresente para cada perfil do lote um resumo com os matches calculados no passo anterior (percentual exato) e a revisão de `religions`. Informe quantos perfis restam em `pending` naquele catálogo (e, se ele zerou, mencione que o próximo `/audit_continue` passará automaticamente ao próximo catálogo pendente) e **pergunte explicitamente** se deve continuar para o próximo lote — nunca encadeie lotes sozinho.
+
+## Regras que não podem ser quebradas
+
+Mesmas regras da seção final de `profile-audit/README.md`: nunca lote sequencial, nunca modelo fraco, nunca misturar catálogos no mesmo lote, nunca copiar respostas entre perfis parecidos, nunca apagar `answers/`.
+
+Depois de mesclar vetores (reauditoria muda o vetor, logo os resultados), regenere o gabarito de paridade da wiki no mesmo commit: `cd backend && ..\.tools\apache-maven-3.9.15\bin\mvn.cmd test -Dtest=WikiParityFixtureTest -Dwiki.fixture=true` (grava `frontend/test/fixtures/backend-results.json`) e confirme com `WikiParityFixtureTest` e `cd frontend && npx vitest run src/wiki/engine/parity.test.ts`. Sem isso o CI falha com "backend-results.json desatualizado".
+
+
+
+================================================
+FILE: .claude/skills/audit-country/SKILL.md
+================================================
+---
+name: audit-country
+description: Reaudita perfis do catálogo country (países/nações) do projeto 12axes, um lote de 15 por vez, seguindo o protocolo pergunta-a-pergunta de profile-audit/README.md.
+---
+
+# /audit_country
+
+Reaudita perfis já existentes do catálogo **country**.
+
+## Antes de qualquer coisa
+
+Leia **profile-audit/README.md inteiro** (raiz do projeto) — autossuficiente, contém a lista dos 12 eixos, o template exato do prompt, a regra de disparo simultâneo, a validação, o script de cálculo/merge do vetor e a atualização de `STATE.json`/`answers/`.
+
+## Parâmetros fixos deste catálogo
+
+| Campo | Valor |
+|---|---|
+| `CATALOG` | `country` |
+| Metadados (fonte) | `backend/src/main/resources/data/countries.json` |
+| Perfis salvos (destino) | `backend/src/main/resources/data/countries-profiles.json` (chave `countryId`) |
+| Campos usados no prompt | `id`, `name`, `category`, `description` (ver nota `historical`/`period`) |
+| `religions` | não entra no prompt, mas é revisado a cada lote (ver Execução); em país histórico, vale a religião daquele período |
+| Tipo de perfil no cabeçalho do prompt | `"país/nação"` |
+
+**Nota `historical`:** perfis com `"historical": true` representam um país em um período específico (ex.: "Alemanha Nazista — Terceiro Reich", `period` preenchido). Inclua isso na descrição passada ao subagente para que ele responda como aquele período específico, não o país atual.
+
+## Execução
+
+1. Leia `STATE.json.country.pending`. Se vazio, informe ao usuário que não há mais nada pendente neste catálogo e pare.
+2. Pegue os 15 primeiros IDs de `pending` (ou o restante, se houver menos de 15).
+3. Siga **exatamente** os passos 2 a 8 de `profile-audit/README.md`, usando os parâmetros da tabela acima:
+   - Gerar `prompts/country/<id>.txt` para cada perfil do lote. **Regra de país: responda como o REGIME.** O prompt de cada país deve conter (já está no template de `profile-audit/README.md`) a instrução de que o subagente responde como o governo/regime em exercício (ou, em país histórico, o regime daquele período) responderia, pela sua prática institucional real, e não pelo que a população, a oposição ou a Constituição afirmam. Em `representacao`, eleição formal, parlamento e Constituição democráticos não contam quando há fraude, oposição excluída ou perseguida, imprensa controlada, Judiciário submisso, partido/dinastia/Exército que não perde o poder ou ausência de eleições. As perguntas de `representacao` são normativas, e sem essa regra o subagente responde pelo ideal da sociedade e deixa regimes autoritários ou híbridos em 55–90. Em democracias reais o regime responde democraticamente. Para país com regime contestado ou híbrido, acrescente no prompt um parágrafo "FATO PÚBLICO DE CONTEXTO" (Democracy Index/Freedom House/V-Dem e histórico recente) como contexto, nunca como alvo numérico.
+   - Disparar os 15 subagentes **simultaneamente**, mesma mensagem, modelo de qualidade (nunca Haiku/rápido).
+   - Validar as 15 saídas rodando `python profile-audit/validate.py country <id>` em cada uma.
+     Ele checa forma, taxa de neutros e conteúdo (direção dos eixos, duplicata de outro país).
+     **Leia os avisos, não só o código de saída** — ver "Modos de falha conhecidos" no README. Se
+     reprovar, relance só aquele subagente dizendo qual checagem falhou e quais eixos estavam errados.
+   - Calcular vetores e mesclar em `countries-profiles.json`.
+   - **Revisar `religions` de cada perfil do lote** com o vetor novo: valores fechados `catholic`, `protestant`, `orthodox` (o cristianismo é dividido por denominação; perfil ambíguo ou sem denominação leva mais de uma, ou as três), `sunni`, `shia` (o islamismo é dividido por vertente: perfil sem vertente específica ou ambíguo leva as duas), `judaism`, `buddhism`, `hinduism`, `other` (xintoísmo, sikhismo, religiões antigas) ou `[]`; pode haver mais de um. Primeiro o vetor: com `religiao` ≤ 35 a marcação é obrigatória; com `religiao` > 35 o padrão é `[]`, salvo quando a religião é a identidade do perfil (doutrina religiosa por definição, liderança ou fundação religiosa, ou, em personalidades, posição política ou religiosa forte ligada à fé, como Milei, Biden e Mamdani; só `["other"]` pode ficar sempre). Depois, regra **por catálogo** (teste: a religião é parte relevante do que o perfil representa?): **país** = só a religião majoritária ou a tradição dominante, quando o vetor pede marcação, e `[]` para regimes marcados pela perseguição religiosa (Coreia do Norte, URSS); **ideologia** = doutrina com base religiosa explícita ou que defende uma religião como parte da identidade política (Democracia Cristã, Islamismo, Distributismo); **personalidade** = fé pública que aparece na atuação, liderança religiosa ou apoio declarado a uma causa religiosa, nunca só origem étnica ou cultural (Einstein e Friedman = `[]`), e apoio político a Israel não é causa judaica. Aliança só diplomática/militar não conta (Trump = `["protestant"]`, o sionismo cristão é causa cristã; Arábia Saudita = `["sunni"]`). Lembre que o filtro **esconde** perfis marcados só com outra religião: marcar a mais tira o perfil de quem escolheu outra tradição; `other` só é curinga quando está sozinho. Se o vetor tiver `religiao` ≤ 35 e o texto disser que o perfil é secular, reaudite o vetor em vez de apagar a religião. Com o vetor calculado, `religiao` ≤ 35 (lado religioso) **exige** ao menos um valor — o `validate.py` ([RELIGIAO]) e o `ReligionFilterTest` bloqueiam —, mas o valor vem de pesquisa, **nunca** do vetor. Vive só no JSON PT, como `category`. Ver "O campo `religions`" em `NEW_PROFILE.md`. Se o campo faltar, estiver errado pela regra, ou o vetor novo cair em `religiao` ≤ 35 com lista vazia, corrija no JSON de metadados PT e cite a mudança (antes → depois, com a razão) no resumo final. Vertente cristã: siga a subseção "Vertente cristã" de `profile-audit/NEW_PROFILE.md` e "Vertente islâmica" (mesmo arquivo) (país/região: igreja estatal > participação de 65% ou mais dos cristãos > duas marcas se a segunda tem 25% ou mais ou a divisão molda a política; vale a vertente do período; antes de 1054, `catholic` e `orthodox`; região segue a vertente da região). Máximo de 3 marcas cristãs, na dúvida duas, nunca "católico por padrão"; marque o que não tiver base como provisório no resumo.
+   - Atualizar `STATE.json` (mover IDs de `pending` para `done`, atualizar `lastUpdated`).
+   - Arquivar em `answers/country/<id>.json` (permanente, nunca apagar) e limpar temporários (mantendo só um par de exemplo em `prompts/country/` + `subagent-out/country/`).
+4. Para **cada perfil do lote** já mesclado, rode `python profile-audit/compatibility.py country <id>` e leia as 2 personalidades, 2 ideologias e 2 países mais compatíveis com o vetor recém-atualizado (mesmo algoritmo de `ProfileMatchScorer.java`). Nunca estimar esses matches de cabeça.
+   - **Perguntas de arquétipo:** a auditoria responde as 240 perguntas **e** as perguntas de arquétipo, como um usuário do quiz. O prompt termina com o bloco de `python profile-audit/profile_vector.py --prompt-block`, a saída traz o bloco `archetype`, o `validate.py` reprova se faltar, e o vetor mesclado (via `profile_vector.compute_vector`) soma as alternativas escolhidas como respostas extras, igual ao `ScoringService`. Liste as escolhas no resumo final. O bloco são as 9 árvores do quiz (uma folha por tema, peso 2). Ver "Perguntas de arquétipo" em `profile-audit/README.md`.
+5. Ao final, apresente para cada perfil do lote um resumo com os matches calculados no passo anterior (percentual exato) e a revisão de `religions`, e informe quantos perfis restam em `pending`. **Pergunte explicitamente** se deve continuar para o próximo lote — nunca encadeie lotes sozinho.
+
+## Regras que não podem ser quebradas
+
+Todas as regras da seção final de `profile-audit/README.md` se aplicam sem exceção (nunca lote sequencial, nunca modelo fraco, nunca copiar respostas entre perfis parecidos, nunca apagar `answers/`).
+
+Depois de mesclar vetores (reauditoria muda o vetor, logo os resultados), regenere o gabarito de paridade da wiki no mesmo commit: `cd backend && ..\.tools\apache-maven-3.9.15\bin\mvn.cmd test -Dtest=WikiParityFixtureTest -Dwiki.fixture=true` (grava `frontend/test/fixtures/backend-results.json`) e confirme com `WikiParityFixtureTest` e `cd frontend && npx vitest run src/wiki/engine/parity.test.ts`. Sem isso o CI falha com "backend-results.json desatualizado".
+
+
+
+================================================
+FILE: .claude/skills/audit-ideology/SKILL.md
+================================================
+---
+name: audit-ideology
+description: Reaudita perfis do catálogo ideology (ideologias políticas) do projeto 12axes, um lote de 15 por vez, seguindo o protocolo pergunta-a-pergunta de profile-audit/README.md.
+---
+
+# /audit_ideology
+
+Reaudita perfis já existentes do catálogo **ideology**.
+
+## Antes de qualquer coisa
+
+Leia **profile-audit/README.md inteiro** (raiz do projeto) — autossuficiente, contém a lista dos 12 eixos, o template exato do prompt, a regra de disparo simultâneo, a validação, o script de cálculo/merge do vetor e a atualização de `STATE.json`/`answers/`.
+
+## Parâmetros fixos deste catálogo
+
+| Campo | Valor |
+|---|---|
+| `CATALOG` | `ideology` |
+| Metadados (fonte) | `backend/src/main/resources/data/ideologies.json` |
+| Perfis salvos (destino) | `backend/src/main/resources/data/ideology-profiles.json` (chave `ideologyId`) |
+| Campos usados no prompt | `id`, `name`, `category`, `description` |
+| `phrase` | não entra no prompt, mas precisa continuar coerente com o vetor depois da reauditoria |
+| `religions` | não entra no prompt, mas é revisado a cada lote (ver Execução) |
+| Tipo de perfil no cabeçalho do prompt | `"ideologia política"` |
+
+## Execução
+
+1. Leia `STATE.json.ideology.pending`. Se vazio, informe ao usuário que não há mais nada pendente neste catálogo e pare.
+2. Pegue os 15 primeiros IDs de `pending` (ou o restante, se houver menos de 15).
+3. Siga **exatamente** os passos 2 a 8 de `profile-audit/README.md`, usando os parâmetros da tabela acima:
+   - Gerar `prompts/ideology/<id>.txt` para cada perfil do lote.
+   - Disparar os 15 subagentes **simultaneamente**, mesma mensagem, modelo de qualidade (nunca Haiku/rápido).
+   - Validar as 15 saídas rodando `python profile-audit/validate.py ideology <id>` em cada uma.
+     Ele checa forma, taxa de neutros e conteúdo (direção dos eixos, duplicata de outra ideologia,
+     coerência com o `personalityId` declarado). **Leia os avisos, não só o código de saída** — ver
+     "Modos de falha conhecidos" no README. Se reprovar, relance só aquele subagente dizendo qual
+     checagem falhou e quais eixos estavam errados.
+   - Calcular vetores e mesclar em `ideology-profiles.json`.
+   - **Revisar `religions` de cada perfil do lote** com o vetor novo: valores fechados `catholic`, `protestant`, `orthodox` (o cristianismo é dividido por denominação; perfil ambíguo ou sem denominação leva mais de uma, ou as três), `sunni`, `shia` (o islamismo é dividido por vertente: perfil sem vertente específica ou ambíguo leva as duas), `judaism`, `buddhism`, `hinduism`, `other` (xintoísmo, sikhismo, religiões antigas) ou `[]`; pode haver mais de um. Primeiro o vetor: com `religiao` ≤ 35 a marcação é obrigatória; com `religiao` > 35 o padrão é `[]`, salvo quando a religião é a identidade do perfil (doutrina religiosa por definição, liderança ou fundação religiosa, ou, em personalidades, posição política ou religiosa forte ligada à fé, como Milei, Biden e Mamdani; só `["other"]` pode ficar sempre). Depois, regra **por catálogo** (teste: a religião é parte relevante do que o perfil representa?): **país** = só a religião majoritária ou a tradição dominante, quando o vetor pede marcação, e `[]` para regimes marcados pela perseguição religiosa (Coreia do Norte, URSS); **ideologia** = doutrina com base religiosa explícita ou que defende uma religião como parte da identidade política (Democracia Cristã, Islamismo, Distributismo); **personalidade** = fé pública que aparece na atuação, liderança religiosa ou apoio declarado a uma causa religiosa, nunca só origem étnica ou cultural (Einstein e Friedman = `[]`), e apoio político a Israel não é causa judaica. Aliança só diplomática/militar não conta (Trump = `["protestant"]`, o sionismo cristão é causa cristã; Arábia Saudita = `["sunni"]`). Lembre que o filtro **esconde** perfis marcados só com outra religião: marcar a mais tira o perfil de quem escolheu outra tradição; `other` só é curinga quando está sozinho. Se o vetor tiver `religiao` ≤ 35 e o texto disser que o perfil é secular, reaudite o vetor em vez de apagar a religião. Com o vetor calculado, `religiao` ≤ 35 (lado religioso) **exige** ao menos um valor — o `validate.py` ([RELIGIAO]) e o `ReligionFilterTest` bloqueiam —, mas o valor vem de pesquisa, **nunca** do vetor. Vive só no JSON PT, como `category`. Ver "O campo `religions`" em `NEW_PROFILE.md`. Se o campo faltar, estiver errado pela regra, ou o vetor novo cair em `religiao` ≤ 35 com lista vazia, corrija no JSON de metadados PT e cite a mudança (antes → depois, com a razão) no resumo final. Vertente cristã: siga a subseção "Vertente cristã" de `profile-audit/NEW_PROFILE.md` e "Vertente islâmica" (mesmo arquivo) (ideologia: classifique a doutrina, não o país ou a pessoa de referência; depende de uma vertente = só ela; cristã em geral = as três, com `only` se exclusiva; neutra = as sete religiões mais `other`, senão ela some para quem escolheu "Outra religião"; use o teste da troca). Máximo de 3 marcas cristãs, na dúvida duas, nunca "católico por padrão"; marque o que não tiver base como provisório no resumo.
+   - **Revisar a categoria de cada perfil com o vetor novo.** Leia [IDEOLOGY_CATEGORY_REVIEW.md](../../../profile-audit/IDEOLOGY_CATEGORY_REVIEW.md). A categoria deve ser decidida por família doutrinária antes de posição no espectro; vetor e vizinhos são evidências, não decisão automática. Registre categoria atual/proposta, razões e contradições. Se a proposta divergir, **não altere** `ideologies.json` nem `i18n/en/ideologies.json` sem confirmação explícita do usuário.
+   - **Reconferir a `phrase` de cada perfil do lote contra o vetor novo.** A reauditoria pode mover
+     eixos a ponto de a frase passar a contradizê-los (ex.: a frase diz "democrática" e o novo
+     `representacao` ficou em 12). Quando contradizer, reescreva a frase seguindo a seção
+     "O campo `phrase`" de `NEW_PROFILE.md`, em PT e EN. Não mexa nas que continuarem coerentes.
+   - Atualizar `STATE.json` (mover IDs de `pending` para `done`, atualizar `lastUpdated`).
+   - Arquivar em `answers/ideology/<id>.json` (permanente, nunca apagar) e limpar temporários (mantendo só um par de exemplo em `prompts/ideology/` + `subagent-out/ideology/`).
+4. Para **cada perfil do lote** já mesclado, rode `python profile-audit/compatibility.py ideology <id>` e leia os 2 matches de personalidade, os **3 matches ideológicos com percentual e categoria** e os 2 matches de país (mesmo algoritmo de `ProfileMatchScorer.java`). Use os três vizinhos como evidência para revisar a categoria, sem recategorizar automaticamente por maioria; nunca estime matches de cabeça. Registre a revisão em `profile-audit/reports/category-reviews/<id>.md` conforme `profile-audit/IDEOLOGY_CATEGORY_REVIEW.md`. Se a categoria proposta diferir da cadastrada, peça confirmação explícita antes de editar os metadados PT/EN.
+   - **Perguntas de arquétipo:** a auditoria responde as 240 perguntas **e** as perguntas de arquétipo, como um usuário do quiz. O prompt termina com o bloco de `python profile-audit/profile_vector.py --prompt-block`, a saída traz o bloco `archetype`, o `validate.py` reprova se faltar, e o vetor mesclado (via `profile_vector.compute_vector`) soma as alternativas escolhidas como respostas extras, igual ao `ScoringService`. Liste as escolhas no resumo final. O bloco são as 9 árvores do quiz (uma folha por tema, peso 2). Ver "Perguntas de arquétipo" em `profile-audit/README.md`.
+5. Ao final, apresente para cada perfil do lote um resumo com os matches calculados no passo anterior e o resultado da revisão de categoria (percentual exato) e a revisão de `religions`. Informe quantos perfis restam em `pending`. **Pergunte explicitamente** se deve continuar para o próximo lote — nunca encadeie lotes sozinho.
+
+## Regras que não podem ser quebradas
+
+Todas as regras da seção final de `profile-audit/README.md` se aplicam sem exceção (nunca lote sequencial, nunca modelo fraco, nunca copiar respostas entre perfis parecidos, nunca apagar `answers/`).
+
+Depois de mesclar vetores (reauditoria muda o vetor, logo os resultados), regenere o gabarito de paridade da wiki no mesmo commit: `cd backend && ..\.tools\apache-maven-3.9.15\bin\mvn.cmd test -Dtest=WikiParityFixtureTest -Dwiki.fixture=true` (grava `frontend/test/fixtures/backend-results.json`) e confirme com `WikiParityFixtureTest` e `cd frontend && npx vitest run src/wiki/engine/parity.test.ts`. Sem isso o CI falha com "backend-results.json desatualizado".
+
+
+
+================================================
+FILE: .claude/skills/audit-list/SKILL.md
+================================================
+---
+name: audit-list
+description: Lista os perfis pendentes de auditoria em STATE.json e dispara subagentes de auditoria pergunta-a-pergunta em lotes de 6, para todos os catálogos ou um catálogo específico.
+---
+
+# /audit_list
+
+Lista os perfis pendentes e dispara a auditoria em **lotes de 6** (em vez dos 15 padrão do
+`profile-audit/README.md`) — use quando o usuário pedir explicitamente lotes menores/mais frequentes.
+
+## Antes de qualquer coisa
+
+Leia **profile-audit/README.md inteiro** (raiz do projeto) — o protocolo de prompt/validação/cálculo
+de vetor/merge/`STATE.json`/arquivamento é o mesmo; só o tamanho do lote muda (6 em vez de 15).
+
+## Execução
+
+1. Leia `profile-audit/STATE.json`.
+2. Se o usuário especificou um catálogo (`personality`/`ideology`/`country`/`party`), use só esse. Caso
+   contrário, liste os três.
+3. Para cada catálogo relevante, apresente ao usuário:
+   - Quantos perfis estão em `pending` e quantos em `done` (e o total).
+   - Os primeiros 6 IDs de `pending` — este será o próximo lote se o usuário mandar prosseguir.
+4. Se o usuário confirmar o disparo (ou já tiver pedido para disparar direto, sem só listar):
+   - Pegue os 6 primeiros IDs de `STATE.json.<catalog>.pending` (ou o restante, se houver menos de 6).
+   - Siga **exatamente** os passos 2 a 8 de `profile-audit/README.md`, mas com lote de **6** em vez
+     de 15, usando a tabela de parâmetros por catálogo (mesma da seção "Os três catálogos" do README):
+
+     | Catálogo | Metadados (fonte) | Perfis salvos (destino) | Campos do prompt |
+     |---|---|---|---|
+     | `personality` | `backend/src/main/resources/data/personalities.json` | `backend/src/main/resources/data/personality-profiles.json` (`personalityId`) | `id`, `name`, `role`, `lifespan`, `description` (+ `category` obrigatória no JSON, fora do prompt) |
+     | `ideology` | `backend/src/main/resources/data/ideologies.json` | `backend/src/main/resources/data/ideology-profiles.json` (`ideologyId`) | `id`, `name`, `category`, `description` |
+     | `country` | `backend/src/main/resources/data/countries.json` | `backend/src/main/resources/data/countries-profiles.json` (`countryId`) | `id`, `name`, `category`, `description` (+ `period` se `historical`) |
+     | `party` | `backend/src/main/resources/data/parties.json` | `backend/src/main/resources/data/parties-profiles.json` (`partyId`) | `id`, `name`, `category`, país associado, `historical`/`period`, `description` |
+
+   - Gerar `prompts/<catalog>/<id>.txt` para cada um dos 6 perfis.
+   - Disparar os **6 subagentes simultaneamente**, mesma mensagem, modelo de qualidade (nunca
+     Haiku/rápido) — mesma regra crítica do README, só o número muda.
+   - Validar as 6 saídas em `subagent-out/<catalog>/<id>.json`.
+   - Calcular vetores e mesclar no arquivo de perfis correspondente.
+   - **Revisar `religions` de cada perfil do lote** com o vetor novo: valores fechados `catholic`, `protestant`, `orthodox` (o cristianismo é dividido por denominação; perfil ambíguo ou sem denominação leva mais de uma, ou as três), `sunni`, `shia` (o islamismo é dividido por vertente: perfil sem vertente específica ou ambíguo leva as duas), `judaism`, `buddhism`, `hinduism`, `other` (xintoísmo, sikhismo, religiões antigas) ou `[]`; pode haver mais de um. Primeiro o vetor: com `religiao` ≤ 35 a marcação é obrigatória; com `religiao` > 35 o padrão é `[]`, salvo quando a religião é a identidade do perfil (doutrina religiosa por definição, liderança ou fundação religiosa, ou, em personalidades, posição política ou religiosa forte ligada à fé, como Milei, Biden e Mamdani; só `["other"]` pode ficar sempre). Depois, regra **por catálogo** (teste: a religião é parte relevante do que o perfil representa?): **país** = só a religião majoritária ou a tradição dominante, quando o vetor pede marcação, e `[]` para regimes marcados pela perseguição religiosa (Coreia do Norte, URSS); **ideologia** = doutrina com base religiosa explícita ou que defende uma religião como parte da identidade política (Democracia Cristã, Islamismo, Distributismo); **personalidade** = fé pública que aparece na atuação, liderança religiosa ou apoio declarado a uma causa religiosa, nunca só origem étnica ou cultural (Einstein e Friedman = `[]`), e apoio político a Israel não é causa judaica. Aliança só diplomática/militar não conta (Trump = `["protestant"]`, o sionismo cristão é causa cristã; Arábia Saudita = `["sunni"]`). Lembre que o filtro **esconde** perfis marcados só com outra religião: marcar a mais tira o perfil de quem escolheu outra tradição; `other` só é curinga quando está sozinho. Se o vetor tiver `religiao` ≤ 35 e o texto disser que o perfil é secular, reaudite o vetor em vez de apagar a religião. Com o vetor calculado, `religiao` ≤ 35 (lado religioso) **exige** ao menos um valor — o `validate.py` ([RELIGIAO]) e o `ReligionFilterTest` bloqueiam —, mas o valor vem de pesquisa, **nunca** do vetor. Vive só no JSON PT, como `category`. Ver "O campo `religions`" em `NEW_PROFILE.md`. Se o campo faltar, estiver errado pela regra, ou o vetor novo cair em `religiao` ≤ 35 com lista vazia, corrija no JSON de metadados PT e cite a mudança (antes → depois, com a razão) no resumo final. Vertente cristã: siga a subseção "Vertente cristã" de `profile-audit/NEW_PROFILE.md` e "Vertente islâmica" (mesmo arquivo) (país: igreja estatal e participação; personalidade: autodeclaração pública; ideologia: a doutrina, não a referência). Máximo de 3 marcas cristãs, na dúvida duas, nunca "católico por padrão"; marque o que não tiver base como provisório no resumo.
+   - Atualizar `STATE.json` (mover IDs de `pending` para `done`, atualizar `lastUpdated`).
+   - Arquivar em `answers/<catalog>/<id>.json` (permanente) e limpar temporários (mantendo só um par
+     de exemplo por catálogo).
+5. Para **cada perfil do lote** já mesclado, rode `python profile-audit/compatibility.py <catalog> <id>`
+   e leia os matches retornados para aquele catálogo: para `ideology`, são 2 personalidades, 3
+   ideologias com categoria e 2 países; para `personality` ou `country`, são 2 matches em cada
+   catálogo. O cálculo usa o mesmo algoritmo de `ProfileMatchScorer.java`; nunca estime matches de
+   cabeça. Quando o catálogo auditado for `ideology`, use as três categorias para revisar e registrar
+   a classificação em `profile-audit/reports/category-reviews/<id>.md` conforme
+   `IDEOLOGY_CATEGORY_REVIEW.md`; isso orienta, mas não altera a categoria automaticamente.
+   - **Perguntas de arquétipo:** a auditoria responde as 240 perguntas **e** as perguntas de arquétipo, como um usuário do quiz. O prompt termina com o bloco de `python profile-audit/profile_vector.py --prompt-block`, a saída traz o bloco `archetype`, o `validate.py` reprova se faltar, e o vetor mesclado (via `profile_vector.compute_vector`) soma as alternativas escolhidas como respostas extras, igual ao `ScoringService`. Liste as escolhas no resumo final. O bloco são as 9 árvores do quiz (uma folha por tema, peso 2). Ver "Perguntas de arquétipo" em `profile-audit/README.md`.
+6. Ao final, apresente para cada perfil do lote um resumo com os matches calculados no passo anterior
+   (percentual exato) e a revisão de `religions` e informe quantos perfis restam em `pending` naquele catálogo. **Pergunte
+   explicitamente** se deve continuar para o próximo lote de 6 — nunca encadeie lotes sozinho.
+
+## Regras que não podem ser quebradas
+
+Mesmas regras da seção final de `profile-audit/README.md`: nunca disparo sequencial dentro de um
+lote (sempre simultâneo), nunca modelo fraco, nunca misturar catálogos no mesmo lote, nunca copiar
+respostas entre perfis parecidos, nunca apagar `answers/`.
+
+Depois de mesclar vetores (reauditoria muda o vetor, logo os resultados), regenere o gabarito de paridade da wiki no mesmo commit: `cd backend && ..\.tools\apache-maven-3.9.15\bin\mvn.cmd test -Dtest=WikiParityFixtureTest -Dwiki.fixture=true` (grava `frontend/test/fixtures/backend-results.json`) e confirme com `WikiParityFixtureTest` e `cd frontend && npx vitest run src/wiki/engine/parity.test.ts`. Sem isso o CI falha com "backend-results.json desatualizado".
+
+
+
+================================================
+FILE: .claude/skills/audit-party/SKILL.md
+================================================
+---
+name: audit-party
+description: Reaudita perfis do catálogo party (partidos, movimentos, casas dinásticas, organizações) do projeto 12axes, um lote de 15 por vez, seguindo o protocolo pergunta-a-pergunta de profile-audit/README.md.
+---
+
+# /audit_party
+
+Reaudita perfis já existentes do catálogo **party**.
+
+## Antes de qualquer coisa
+
+Leia **profile-audit/README.md inteiro** (raiz do projeto) — autossuficiente, contém a lista dos 12 eixos, o template exato do prompt, a regra de disparo simultâneo, a validação, o script de cálculo/merge do vetor e a atualização de `STATE.json`/`answers/`.
+
+## Parâmetros fixos deste catálogo
+
+| Campo | Valor |
+|---|---|
+| `CATALOG` | `party` |
+| Metadados (fonte) | `backend/src/main/resources/data/parties.json` |
+| Perfis salvos (destino) | `backend/src/main/resources/data/parties-profiles.json` (chave `partyId`) |
+| Campos usados no prompt | `id`, `name`, `category`, país associado (`countryId` → nome, só contexto), `historical`/`period`, `description` |
+| `religions` | não entra no prompt, mas é revisado a cada lote (ver Execução) |
+| Tipo de perfil no cabeçalho do prompt | `"partido/organização política"` |
+
+**Nota `historical`:** perfis com `"historical": true` representam a organização num período específico; inclua o período no prompt para o subagente responder como a organização daquela época, nunca como a atual (ex.: Partido Republicano da era New Deal, não o de Trump).
+
+## Execução
+
+1. Leia `STATE.json.party.pending`. Se vazio, informe ao usuário que não há mais nada pendente neste catálogo e pare.
+2. Pegue os 15 primeiros IDs de `pending` (ou o restante, se houver menos de 15).
+3. Siga **exatamente** os passos 2 a 8 de `profile-audit/README.md`, usando os parâmetros da tabela acima:
+   - Gerar `prompts/party/<id>.txt` para cada perfil do lote. **Regra de partido/organização: responda pela PRÁTICA e pelas IDEIAS.** O prompt deve conter a instrução de que o subagente responde como o próprio partido/grupo/organização pela sua prática real (no governo, a política efetiva; na oposição ou na clandestinidade, a ação e a estratégia; para grupo armado, a prática e a doutrina declarada) e pelas ideias e valores programáticos, e não pelo que críticos, apoiadores isolados ou a população pensam; em perfil histórico vale o período; em `representacao`, democracia interna e eleições formais não contam se, no poder, o partido elimina a oposição, a imprensa livre ou a alternância. Acrescente um parágrafo "FATO PÚBLICO E CALIBRAÇÃO" com a prática concreta, as tensões internas e o que diferencia o perfil dos vizinhos prováveis (outras eras da mesma organização, partidos aliados), como contexto e nunca como alvo numérico.
+   - Disparar os 15 subagentes **simultaneamente**, mesma mensagem, modelo de qualidade (nunca Haiku/rápido).
+   - Validar as saídas com `python profile-audit/validate.py party <id>`. **Leia os avisos, não só o código de saída**: duplicata de outro partido (principalmente da mesma organização em outra era), neutros demais, eixo na direção errada contra as âncoras. Se reprovar, relance só aquele subagente dizendo qual checagem falhou e quais eixos estavam errados.
+   - Calcular vetores e mesclar em `parties-profiles.json`.
+   - **Revisar `religions` de cada perfil do lote** com o vetor novo (mesma regra dos demais catálogos): `religiao` ≤ 35 exige ao menos uma marca; com `religiao` > 35 o padrão é `[]`, salvo quando a religião é a identidade do perfil. Em partido/organização, marque a religião que é parte da doutrina, da base ou da identidade (Al-Qaeda `["sunni"]`, Hezbollah `["shia"]`, casa dinástica católica `["catholic"]`). O valor vem de pesquisa, nunca do vetor. Corrija em `parties.json` (só PT) e cite a mudança (antes → depois, com a razão) no resumo final. Vertente cristã: subseção "Vertente cristã" de `NEW_PROFILE.md` e "Vertente islâmica" (mesmo arquivo).
+   - Conferir que `countryId`, `category`, `historical`/`period` e o logo (1:1 em `frontend/public/parties/logos/`) continuam válidos.
+   - Atualizar `STATE.json` (mover IDs de `pending` para `done`, atualizar `lastUpdated`).
+   - Arquivar em `answers/party/<id>.json` (permanente, nunca apagar; a versão anterior vai para `answers/party/_previous/`) e limpar temporários (mantendo só um par de exemplo em `prompts/party/` + `subagent-out/party/`).
+4. Para **cada perfil do lote** já mesclado, rode `python profile-audit/compatibility.py party <id>` e leia as 2 personalidades, 2 ideologias, 2 países e 2 partidos/organizações mais compatíveis (mesmo algoritmo de `ProfileMatchScorer.java`). Nunca estimar esses matches de cabeça.
+   - **Perguntas de arquétipo:** a auditoria responde as 240 perguntas **e** as de arquétipo (bloco `archetype`); liste as escolhas no resumo final.
+5. Ao final, apresente por perfil um resumo com os matches (percentual exato), a revisão de `religions` e informe quantos perfis restam em `pending`. **Pergunte explicitamente** se deve continuar para o próximo lote — nunca encadeie lotes sozinho.
+
+## Regras que não podem ser quebradas
+
+Todas as regras da seção final de `profile-audit/README.md` se aplicam sem exceção (nunca lote sequencial, nunca modelo fraco, nunca copiar respostas entre perfis parecidos, nunca apagar `answers/`).
+
+Depois de mesclar vetores (reauditoria muda o vetor, logo os resultados), regenere o gabarito de paridade da wiki no mesmo commit: `cd backend && ..\.tools\apache-maven-3.9.15\bin\mvn.cmd test -Dtest=WikiParityFixtureTest -Dwiki.fixture=true` (grava `frontend/test/fixtures/backend-results.json`) e confirme com `WikiParityFixtureTest` e `cd frontend && npx vitest run src/wiki/engine/parity.test.ts`. Sem isso o CI falha com "backend-results.json desatualizado".
+
+
+
+================================================
+FILE: .claude/skills/audit-personality/SKILL.md
+================================================
+---
+name: audit-personality
+description: Reaudita perfis do catálogo personality (figuras históricas/públicas) do projeto 12axes, um lote de 15 por vez, seguindo o protocolo pergunta-a-pergunta de profile-audit/README.md.
+---
+
+# /audit_personality
+
+Reaudita perfis já existentes do catálogo **personality**.
+
+## Antes de qualquer coisa
+
+Leia **profile-audit/README.md inteiro** (raiz do projeto) — ele é autossuficiente e contém:
+- A lista dos 12 eixos e o que cada um mede.
+- O template exato do prompt de auditoria (cabeçalho + `questions-template.txt`).
+- A regra de disparo simultâneo dos 15 subagentes.
+- A validação das 15 saídas.
+- O script Python de cálculo do vetor e merge.
+- A atualização de `STATE.json` e arquivamento em `answers/`.
+
+## Parâmetros fixos deste catálogo
+
+| Campo | Valor |
+|---|---|
+| `CATALOG` | `personality` |
+| Metadados (fonte) | `backend/src/main/resources/data/personalities.json` |
+| Perfis salvos (destino) | `backend/src/main/resources/data/personality-profiles.json` (chave `personalityId`) |
+| Campos usados no prompt | `id`, `name`, `role`, `lifespan`, `description` |
+| `category` | não entra no prompt de auditoria, mas deve existir e ser um dos 8 valores (ver `NEW_PROFILE.md`) |
+| `religions` | não entra no prompt, mas é revisado a cada lote (ver Execução) |
+| Tipo de perfil no cabeçalho do prompt | `"figura histórica/pública"` |
+
+## Execução
+
+1. Leia `STATE.json.personality.pending`. Se vazio, informe ao usuário que não há mais nada pendente neste catálogo e pare.
+2. Pegue os 15 primeiros IDs de `pending` (ou o restante, se houver menos de 15).
+3. Siga **exatamente** os passos 2 a 8 de `profile-audit/README.md`, usando os parâmetros da tabela acima:
+   - **Antes de gerar qualquer prompt**: para cada ID do lote que seja pessoa viva e politicamente
+     ativa (candidato/titular de cargo em mandato ou campanha corrente), rode a checklist de
+     "Pesquisa aprofundada obrigatória para personalidades vivas/contemporâneas" em
+     `profile-audit/NEW_PROFILE.md` (Passo 0) para confirmar se a `description` atual em
+     `personalities.json` ainda reflete a posição mais recente da pessoa. Se estiver desatualizada,
+     atualize `personalities.json`/`i18n/en/personalities.json` **antes** de gerar o prompt — não
+     reaudite com uma description que você já sabe estar desatualizada. **Ao reescrever, respeite o
+     tamanho padrão do catálogo: ~30 palavras / ~220 caracteres, teto de 45 palavras / 280
+     caracteres** (ver tabela em `NEW_PROFILE.md`). Atualizar não é motivo para a description
+     crescer — ao acrescentar um fato novo, corte outro menos importante. Confira a contagem com
+     `len(desc)` e `len(desc.split())` antes de salvar, em PT e EN.
+   - Conferir que cada perfil do lote tem `category` (um dos 8 valores fechados). Perfis antigos
+     sem o campo, ou classificados de forma claramente errada pela leitura que a auditoria
+     acabou de fazer, devem ser corrigidos em `personalities.json` — `category` vive só no PT.
+     Não recategorize por conta própria só porque o `role` sugere outra coisa: `role` descreve,
+     `category` agrupa.
+   - Gerar `prompts/personality/<id>.txt` para cada perfil do lote.
+   - Disparar os 15 subagentes **simultaneamente**, mesma mensagem, modelo de qualidade (nunca Haiku/rápido).
+   - Validar as 15 saídas rodando `python profile-audit/validate.py personality <id>` em cada uma.
+     Ele checa forma, taxa de neutros e conteúdo (direção dos eixos, duplicata, coerência com as
+     ideologias que declaram o perfil). **Leia os avisos, não só o código de saída** — ver "Modos de
+     falha conhecidos" no README. Se reprovar, relance só aquele subagente dizendo qual checagem
+     falhou e quais eixos estavam errados.
+   - Calcular vetores e mesclar em `personality-profiles.json`.
+   - **Revisar `religions` de cada perfil do lote** com o vetor novo: valores fechados `catholic`, `protestant`, `orthodox` (o cristianismo é dividido por denominação; perfil ambíguo ou sem denominação leva mais de uma, ou as três), `sunni`, `shia` (o islamismo é dividido por vertente: perfil sem vertente específica ou ambíguo leva as duas), `judaism`, `buddhism`, `hinduism`, `other` (xintoísmo, sikhismo, religiões antigas) ou `[]`; pode haver mais de um. Primeiro o vetor: com `religiao` ≤ 35 a marcação é obrigatória; com `religiao` > 35 o padrão é `[]`, salvo quando a religião é a identidade do perfil (doutrina religiosa por definição, liderança ou fundação religiosa, ou, em personalidades, posição política ou religiosa forte ligada à fé, como Milei, Biden e Mamdani; só `["other"]` pode ficar sempre). Depois, regra **por catálogo** (teste: a religião é parte relevante do que o perfil representa?): **país** = só a religião majoritária ou a tradição dominante, quando o vetor pede marcação, e `[]` para regimes marcados pela perseguição religiosa (Coreia do Norte, URSS); **ideologia** = doutrina com base religiosa explícita ou que defende uma religião como parte da identidade política (Democracia Cristã, Islamismo, Distributismo); **personalidade** = fé pública que aparece na atuação, liderança religiosa ou apoio declarado a uma causa religiosa, nunca só origem étnica ou cultural (Einstein e Friedman = `[]`), e apoio político a Israel não é causa judaica. Aliança só diplomática/militar não conta (Trump = `["protestant"]`, o sionismo cristão é causa cristã; Arábia Saudita = `["sunni"]`). Lembre que o filtro **esconde** perfis marcados só com outra religião: marcar a mais tira o perfil de quem escolheu outra tradição; `other` só é curinga quando está sozinho. Se o vetor tiver `religiao` ≤ 35 e o texto disser que o perfil é secular, reaudite o vetor em vez de apagar a religião. Com o vetor calculado, `religiao` ≤ 35 (lado religioso) **exige** ao menos um valor — o `validate.py` ([RELIGIAO]) e o `ReligionFilterTest` bloqueiam —, mas o valor vem de pesquisa, **nunca** do vetor. Vive só no JSON PT, como `category`. Ver "O campo `religions`" em `NEW_PROFILE.md`. Se o campo faltar, estiver errado pela regra, ou o vetor novo cair em `religiao` ≤ 35 com lista vazia, corrija no JSON de metadados PT e cite a mudança (antes → depois, com a razão) no resumo final. Vertente cristã: siga a subseção "Vertente cristã" de `profile-audit/NEW_PROFILE.md` e "Vertente islâmica" (mesmo arquivo) (personalidade: autodeclaração pública > pertencimento formal > batismo > contexto, que é sempre provisório; conversão no meio da carreira = as duas; anglicano = `protestant`; Pais da Igreja = as três; fé em disputa = as duas). Máximo de 3 marcas cristãs, na dúvida duas, nunca "católico por padrão"; marque o que não tiver base como provisório no resumo.
+   - **Livro**: para cada perfil do lote que ainda **não** tem entrada em `backend/src/main/resources/data/books.json` (um livro por personalidade; nunca duplique nem troque o existente sem o usuário pedir), conferir se a pessoa escreveu um livro relevante e adicioná-lo:
+   - Só entra obra **escrita pela própria personalidade** e sobre política, economia, filosofia política ou tema diretamente relacionado (religião/sociedade só quando a obra tem peso político, ex.: *Rerum Novarum*, *A Cidade de Deus*). Ficção sem peso político, autoajuda, ciência pura e memórias sem conteúdo político não entram. Sem obra assim, **não adicione nada** e diga isso no resumo; nunca invente um livro.
+   - Com mais de uma obra, escolha a mais popular/relevante/importante para o pensamento político da pessoa.
+   - Formato (mesmo dos demais itens; `year` = primeira publicação, negativo para a.C.; `url` fica vazio, o usuário preenche os links de afiliado):
+     `{ "personalityId": "<id>", "title": { "pt": "<título da edição brasileira>", "en": "<título em inglês>" }, "year": <ano>, "url": { "pt": "", "en": "" } }`
+   - `title.pt` = título com que a obra circula no Brasil; sem tradução, repita o original. `title.en` = título em inglês; sem tradução para o inglês, repita o original.
+   - Não inclua obras de propaganda de ódio (ex.: *Mein Kampf*); na dúvida, pergunte ao usuário.
+   - Adicione ao final do array, mantenha o JSON válido (`python -c "import json;json.load(open('backend/src/main/resources/data/books.json',encoding='utf-8'))"`) e cite o livro escolhido (ou a ausência) no resumo final.
+   - Atualizar `STATE.json` (mover IDs de `pending` para `done`, atualizar `lastUpdated`).
+   - Arquivar em `answers/personality/<id>.json` (permanente, nunca apagar) e limpar temporários (mantendo só um par de exemplo em `prompts/personality/` + `subagent-out/personality/`).
+4. Para **cada perfil do lote** já mesclado, rode `python profile-audit/compatibility.py personality <id>` e leia as 2 personalidades, 2 ideologias e 2 países mais compatíveis com o vetor recém-atualizado (mesmo algoritmo de `ProfileMatchScorer.java`). Nunca estimar esses matches de cabeça.
+   - **Perguntas de arquétipo:** a auditoria responde as 240 perguntas **e** as perguntas de arquétipo, como um usuário do quiz. O prompt termina com o bloco de `python profile-audit/profile_vector.py --prompt-block`, a saída traz o bloco `archetype`, o `validate.py` reprova se faltar, e o vetor mesclado (via `profile_vector.compute_vector`) soma as alternativas escolhidas como respostas extras, igual ao `ScoringService`. Liste as escolhas no resumo final. O bloco são as 9 árvores do quiz (uma folha por tema, peso 2). Ver "Perguntas de arquétipo" em `profile-audit/README.md`.
+5. Ao final, apresente para cada perfil do lote um resumo com os matches calculados no passo anterior (percentual exato), a revisão de `religions` e o livro adicionado a `books.json` (ou por que nenhum) e informe quantos perfis restam em `pending`. **Pergunte explicitamente** se deve continuar para o próximo lote — nunca encadeie lotes sozinho.
+
+## Regras que não podem ser quebradas
+
+Todas as regras da seção final de `profile-audit/README.md` se aplicam sem exceção (nunca lote sequencial, nunca modelo fraco, nunca copiar respostas entre perfis parecidos, nunca apagar `answers/`).
+
+Depois de mesclar vetores (reauditoria muda o vetor, logo os resultados), regenere o gabarito de paridade da wiki no mesmo commit: `cd backend && ..\.tools\apache-maven-3.9.15\bin\mvn.cmd test -Dtest=WikiParityFixtureTest -Dwiki.fixture=true` (grava `frontend/test/fixtures/backend-results.json`) e confirme com `WikiParityFixtureTest` e `cd frontend && npx vitest run src/wiki/engine/parity.test.ts`. Sem isso o CI falha com "backend-results.json desatualizado".
+
+
+
+================================================
+FILE: .claude/skills/new-country/SKILL.md
+================================================
+---
+name: new-country
+description: Cria um perfil totalmente novo no catálogo country do projeto 12axes (metadados PT/EN, bandeira, auditoria de 240 perguntas, testes), seguindo NEW_PROFILE.md.
+---
+
+# /new_country <nome>
+
+Cria um **país/nação** novo do zero — não confundir com reauditoria (`/audit_country`).
+
+## Antes de qualquer coisa
+
+Leia **NEW_PROFILE.md inteiro** (`/profile-audit`) e **profile-audit/README.md inteiro** — o primeiro descreve o processo de criação completo, o segundo é reusado integralmente no passo 5 (auditoria pergunta-a-pergunta).
+
+## Parâmetros fixos deste catálogo
+
+| Campo | Valor |
+|---|---|
+| `CATALOG` | `country` |
+| Metadados PT | `backend/src/main/resources/data/countries.json` |
+| Metadados EN | `backend/src/main/resources/data/i18n/en/countries.json` |
+| Perfis com vetor | `backend/src/main/resources/data/countries-profiles.json` (chave `countryId`) |
+| Campos obrigatórios | `id`, `name`, `category`, `description`, `flagPath`, `historical`, `period`, `vector` (sempre `null` no arquivo de metadados), `religions` |
+| `regions` | quiz por região, só no PT: `latam`, `europe`, `asia`, `global` (ver "O campo `regions`" em `NEW_PROFILE.md`); obrigatório, nunca `[]` |
+| `religions` | valores fechados `catholic`, `protestant`, `orthodox` (o cristianismo é dividido por denominação; perfil ambíguo ou sem denominação leva mais de uma, ou as três), `sunni`, `shia` (o islamismo é dividido por vertente: perfil sem vertente específica ou ambíguo leva as duas), `judaism`, `buddhism`, `hinduism`, `other` (xintoísmo, sikhismo, religiões antigas) ou `[]`; pode haver mais de um. Primeiro o vetor: com `religiao` ≤ 35 a marcação é obrigatória; com `religiao` > 35 o padrão é `[]`, salvo quando a religião é a identidade do perfil (doutrina religiosa por definição, liderança ou fundação religiosa, ou, em personalidades, posição política ou religiosa forte ligada à fé, como Milei, Biden e Mamdani; só `["other"]` pode ficar sempre). Depois, regra **por catálogo** (teste: a religião é parte relevante do que o perfil representa?): **país** = só a religião majoritária ou a tradição dominante, quando o vetor pede marcação, e `[]` para regimes marcados pela perseguição religiosa (Coreia do Norte, URSS); **ideologia** = doutrina com base religiosa explícita ou que defende uma religião como parte da identidade política (Democracia Cristã, Islamismo, Distributismo); **personalidade** = fé pública que aparece na atuação, liderança religiosa ou apoio declarado a uma causa religiosa, nunca só origem étnica ou cultural (Einstein e Friedman = `[]`), e apoio político a Israel não é causa judaica. Aliança só diplomática/militar não conta (Trump = `["protestant"]`, o sionismo cristão é causa cristã; Arábia Saudita = `["sunni"]`). Lembre que o filtro **esconde** perfis marcados só com outra religião: marcar a mais tira o perfil de quem escolheu outra tradição; `other` só é curinga quando está sozinho. Se o vetor tiver `religiao` ≤ 35 e o texto disser que o perfil é secular, reaudite o vetor em vez de apagar a religião. Com o vetor calculado, `religiao` ≤ 35 (lado religioso) **exige** ao menos um valor — o `validate.py` ([RELIGIAO]) e o `ReligionFilterTest` bloqueiam —, mas o valor vem de pesquisa, **nunca** do vetor. Vive só no JSON PT, como `category`. Perfil exclusivo de uma religião (a religião é a identidade dele, ex.: Sionismo Trabalhista) leva o marcador `"only"` ao lado, como `["judaism", "only"]`: só aparece para quem escolheu essa religião. Ver "O campo `religions`" em `NEW_PROFILE.md` Vertente cristã: siga a subseção "Vertente cristã" de `profile-audit/NEW_PROFILE.md` e "Vertente islâmica" (mesmo arquivo) (país/região: igreja estatal > participação de 65% ou mais dos cristãos > duas marcas se a segunda tem 25% ou mais ou a divisão molda a política; vale a vertente do período; antes de 1054, `catholic` e `orthodox`; região segue a vertente da região). Máximo de 3 marcas cristãs, na dúvida duas, nunca "católico por padrão"; sem base = provisório. Perfil histórico de um Estado teocrático pagão, zoroastrista ou de outra religião não abraâmica = `["other", "only"]` (Antigo Egito, Irã Sassânida); regime antissemita do mundo cristão (Alemanha Nazista) = `catholic, protestant, other`, nunca `[]`; antes da Reforma nunca `protestant` (Império Romano = `catholic, orthodox, other`). Ver "Perfis ligados a um campo cultural ou religioso específico" em `NEW_PROFILE.md`. |
+| Imagem | bandeira em `frontend/public/countries/flags/{id}.{ext}` (Wikimedia Commons; confira extensão nos vizinhos, normalmente `.gif`) |
+
+**Nota `region`:** região de outro país (nome no padrão "Texas (Estados Unidos)", "Dubai (Emirados Árabes Unidos)", "Bahia (Brasil)") leva `"region": true` logo depois de `historical` em `countries.json` (só no PT; falta = `false`). Regiões ficam de fora das seções que sugerem países, como "países mais próximos por área". Uma entrada atual com o país entre parênteses **sem** `region: true` quebra o `AreaCountryMatcherServiceTest`.
+
+**Nota mapa:** país **atual** (não histórico e sem `region`) usa como `id` o que o mapa de compatibilidade já reserva para o território, em `frontend/src/data/map/<região>.json` (campo `id` de cada contorno, ex.: `libia`, `guatemala`, `uganda`). Procure pelo código ISO de duas letras (`code`) antes de escolher o `id`. Com o id certo ele aparece pintado no mapa sozinho; com outro id o teste `frontend/test/countryMap.test.ts` falha.
+
+**Nota `historical`:** `period` só é preenchido (e `historical: true`) se o perfil representa um país num momento histórico específico (ex.: "Alemanha Nazista — Terceiro Reich"). Nesse caso baixe a bandeira do período, não a atual.
+
+## Execução
+
+Siga `NEW_PROFILE.md` passo a passo, na íntegra:
+
+1. **Passo 0** — reunir `id` (kebab-case, sem colisão), `name`, `category`, `description`, se é `historical`/`period`. Decida por pesquisa/conhecimento factual quando o usuário não especificar; pergunte só se genuinamente ambíguo (ex.: dois países homônimos).
+2. **Passo 1** — adicionar objeto ao final de `countries.json` (PT), `vector: null`, já com `religions` decidido por pesquisa (regra na tabela acima). Em país histórico, vale a religião **daquele período**.
+3. **Passo 2** — traduzir e adicionar ao final de `i18n/en/countries.json` (generalizar referências específicas do Brasil na versão EN).
+4. **Passo 3** — baixar bandeira real para `frontend/public/countries/flags/{id}.{ext}` e ajustar `flagPath` para bater exatamente com o arquivo salvo. Se não for possível baixar, diga isso explicitamente ao usuário — nunca finja. **Logo em seguida, comprima**: `cd frontend && npm run optimize:images -- public/countries/flags/{id}.{ext}` (imagens da Wikimedia costumam vir gigantes e isso estoura os limites de banda da Vercel). Nunca pule esse passo nem deixe para depois.
+5. **Passo 4** — conferir consistência dos JSONs (válidos, sem campo obrigatório vazio, `id` idêntico PT/EN, `religions` presente no PT só com valores válidos e ausente do EN).
+6. **Passo 5** — **Regra de país: responda como o REGIME.** O prompt de cada país deve conter (já está no template de `profile-audit/README.md`) a instrução de que o subagente responde como o governo/regime em exercício (ou, em país histórico, o regime daquele período) responderia, pela sua prática institucional real, e não pelo que a população, a oposição ou a Constituição afirmam. Em `representacao`, eleição formal, parlamento e Constituição democráticos não contam quando há fraude, oposição excluída ou perseguida, imprensa controlada, Judiciário submisso, partido/dinastia/Exército que não perde o poder ou ausência de eleições. As perguntas de `representacao` são normativas, e sem essa regra o subagente responde pelo ideal da sociedade e deixa regimes autoritários ou híbridos em 55–90. Em democracias reais o regime responde democraticamente. Para país com regime contestado ou híbrido, acrescente no prompt um parágrafo "FATO PÚBLICO DE CONTEXTO" (Democracy Index/Freedom House/V-Dem e histórico recente) como contexto, nunca como alvo numérico. Auditoria de 240 perguntas para este único perfil, reusando os passos 2-5 de `profile-audit/README.md` (um subagente só, modelo de qualidade). **Valide com `python profile-audit/validate.py country {id}` antes de mesclar** — forma, neutros e conteúdo (inclusive se o vetor não saiu ~95% idêntico a outro país); leia os avisos, não só o código de saída. Com o vetor calculado, **reconfira `religions`**: se `religiao` ≤ 35 e a lista estiver vazia, pesquise e preencha antes de mesclar. Depois calcular vetor, mesclar em `countries-profiles.json`, arquivar em `answers/country/{id}.json`, atualizar `STATE.json.country.done` (+1 em `totalProfiles`).
+7. **Passo 6** — rodar `cd backend && ..\.tools\apache-maven-3.9.15\bin\mvn.cmd test` (ou wrapper disponível). Testes relevantes: `ReligionFilterTest` (falha se `religions` faltar, tiver valor inválido ou estiver vazio com `religiao` ≤ 35), `IdeologyCountryMappingTest`, `ProfileMatchScorerTest`, `ScorerBenchmarkTest`, `QuizFlowAutomationTest`, `SharedResultsTest`. Corrigir causa raiz de qualquer falha, nunca pular. **Gabarito de paridade da wiki:** criar um perfil muda os resultados de outros perfis, então regenere `frontend/test/fixtures/backend-results.json` no mesmo commit com `cd backend && ..\.tools\apache-maven-3.9.15\bin\mvn.cmd test -Dtest=WikiParityFixtureTest -Dwiki.fixture=true` e confirme com `WikiParityFixtureTest` (sem a flag) e `cd frontend && npx vitest run src/wiki/engine/parity.test.ts`; sem isso o CI falha nos dois ("backend-results.json desatualizado" e "N divergências").
+8. **Passo 7** — rodar `python profile-audit/compatibility.py country {id}` para calcular as duas personalidades, duas ideologias e dois países mais compatíveis com o vetor recém-criado (mesmo algoritmo de `ProfileMatchScorer.java`). Nunca estimar esses matches de cabeça.
+   As **perguntas de arquétipo** fazem parte da auditoria do Passo 5: o prompt termina com o bloco de `python profile-audit/profile_vector.py --prompt-block` (agora as 9 árvores do quiz: uma folha por tema, peso 2), a saída traz o bloco `archetype` e o vetor soma as alternativas escolhidas, como no quiz do usuário (ver "Perguntas de arquétipo" em `profile-audit/README.md`). Liste as escolhas no resumo do Passo 8.
+   **Passo 7b — tradução para os outros idiomas** — com o inglês já mesclado e os testes passando, siga o procedimento de `i18n-tools/README.md` (`sync.py status`, `extract`, tradução por subagente, `apply` e conferência) para cada idioma gerado (hoje `es`, `de`, `it`, `ru`, `fr`, `zh` e `hi`). Faça isso **antes** do resumo, por perfil ou por lote já mesclado. Confira o resultado lendo as traduções novas; se algo estiver errado, corrija à mão como o README descreve e informe no resumo. Se a tradução não puder ser feita agora, diga isso ao usuário: o perfil funciona em inglês nesses idiomas, mas as páginas `/es`, `/de`, `/it`, `/ru`, `/fr` e `/zh` do perfil sairão em inglês até a tradução rodar.
+9. **Passo 8** — apresentar resumo ao usuário: catálogo/id/name, resumo do vetor, `religions` escolhido (com a razão), os matches calculados no passo 7 com percentual exato, confirmação de testes, lista de arquivos tocados.
+
+## Regras que não podem ser quebradas
+
+Nunca invente um vetor sem rodar a auditoria real de 240 perguntas. Nunca use modelo fraco. Nunca afirme bandeira baixada ou testes passando sem ter feito de fato. Nunca apague `answers/`. Nunca deixe uma imagem baixada da internet sem rodar `npm run optimize:images` antes de seguir em frente.
+
+
+
+================================================
+FILE: .claude/skills/new-ideology/SKILL.md
+================================================
+---
+name: new-ideology
+description: Cria um perfil totalmente novo no catálogo ideology do projeto 12axes (metadados PT/EN, auditoria de 240 perguntas, testes), seguindo NEW_PROFILE.md.
+---
+
+# /new_ideology <nome>
+
+Cria uma **ideologia** nova do zero — não confundir com reauditoria (`/audit_ideology`).
+
+## Antes de qualquer coisa
+
+Leia **NEW_PROFILE.md inteiro** (`/profile-audit`) e **profile-audit/README.md inteiro** — o primeiro descreve o processo de criação completo, o segundo é reusado integralmente no passo 5 (auditoria pergunta-a-pergunta).
+
+## Parâmetros fixos deste catálogo
+
+| Campo | Valor |
+|---|---|
+| `CATALOG` | `ideology` |
+| Metadados PT | `backend/src/main/resources/data/ideologies.json` |
+| Metadados EN | `backend/src/main/resources/data/i18n/en/ideologies.json` |
+| Perfis com vetor | `backend/src/main/resources/data/ideology-profiles.json` (chave `ideologyId`) |
+| Campos obrigatórios | `id`, `name`, `category`, `description`, `phrase`, `countryId`, `personalityId`, `religions`, `regions` |
+| `phrase` | frase em primeira pessoa com o que a ideologia defende, ~135 car. / ~18 pal. (seção própria em `NEW_PROFILE.md`) |
+| `regions` | quiz por região, só no PT (ver "O campo `regions`" em `NEW_PROFILE.md`): valores `latam`, `europe` (Europa com Rússia, EUA e Canadá), `asia` (Ásia, Oriente Médio e Oceania) e `global` (África, só no modo Mundo todo); lista com mais de um valor quando pertence a duas regiões (Rússia e Turquia = `["europe", "asia"]`). Ideologia: `[]` por padrão (aparece em todos os modos); só marque quando a ideologia é específica de um lugar (Nacionalismo Varguista = `["latam"]`, Socialismo Chinês = `["asia"]`, Franquismo = `["europe"]`); doutrinas universais ficam `[]`. |
+| `religions` | valores fechados `catholic`, `protestant`, `orthodox` (o cristianismo é dividido por denominação; perfil ambíguo ou sem denominação leva mais de uma, ou as três), `sunni`, `shia` (o islamismo é dividido por vertente: perfil sem vertente específica ou ambíguo leva as duas), `judaism`, `buddhism`, `hinduism`, `other` (xintoísmo, sikhismo, religiões antigas) ou `[]`; pode haver mais de um. Primeiro o vetor: com `religiao` ≤ 35 a marcação é obrigatória; com `religiao` > 35 o padrão é `[]`, salvo quando a religião é a identidade do perfil (doutrina religiosa por definição, liderança ou fundação religiosa, ou, em personalidades, posição política ou religiosa forte ligada à fé, como Milei, Biden e Mamdani; só `["other"]` pode ficar sempre). Depois, regra **por catálogo** (teste: a religião é parte relevante do que o perfil representa?): **país** = só a religião majoritária ou a tradição dominante, quando o vetor pede marcação, e `[]` para regimes marcados pela perseguição religiosa (Coreia do Norte, URSS); **ideologia** = doutrina com base religiosa explícita ou que defende uma religião como parte da identidade política (Democracia Cristã, Islamismo, Distributismo); **personalidade** = fé pública que aparece na atuação, liderança religiosa ou apoio declarado a uma causa religiosa, nunca só origem étnica ou cultural (Einstein e Friedman = `[]`), e apoio político a Israel não é causa judaica. Aliança só diplomática/militar não conta (Trump = `["protestant"]`, o sionismo cristão é causa cristã; Arábia Saudita = `["sunni"]`). Lembre que o filtro **esconde** perfis marcados só com outra religião: marcar a mais tira o perfil de quem escolheu outra tradição; `other` só é curinga quando está sozinho. Se o vetor tiver `religiao` ≤ 35 e o texto disser que o perfil é secular, reaudite o vetor em vez de apagar a religião. Com o vetor calculado, `religiao` ≤ 35 (lado religioso) **exige** ao menos um valor — o `validate.py` ([RELIGIAO]) e o `ReligionFilterTest` bloqueiam —, mas o valor vem de pesquisa, **nunca** do vetor. Vive só no JSON PT, como `category`. Perfil exclusivo de uma religião (a religião é a identidade dele, ex.: Sionismo Trabalhista) leva o marcador `"only"` ao lado, como `["judaism", "only"]`: só aparece para quem escolheu essa religião. Ver "O campo `religions`" em `NEW_PROFILE.md` Vertente cristã: siga a subseção "Vertente cristã" de `profile-audit/NEW_PROFILE.md` e "Vertente islâmica" (mesmo arquivo) (ideologia: classifique a doutrina, não o país ou a pessoa de referência; depende de uma vertente = só ela; cristã em geral = as três, com `only` se exclusiva; neutra = as sete religiões mais `other`, senão ela some para quem escolheu "Outra religião", **mas só se for transcultural**: doutrina presa a um campo cultural ou hostil a uma religião marca só as tradições desse campo mais `other`, mesmo com `religiao` > 35 (Nacional-Socialismo = `catholic, protestant, other`; Nacionalismo Varguista = `catholic, protestant, other`; ver regra 4 de "Ideologias" no `NEW_PROFILE.md`); use o teste da troca). Máximo de 3 marcas cristãs, na dúvida duas, nunca "católico por padrão"; sem base = provisório. |
+| Imagem | não se aplica — ideologias não têm imagem própria |
+
+**Nota `countryId`/`personalityId`:** aponte para um país e uma personalidade **já existentes** no catálogo que exemplifiquem bem a ideologia. Validado por `IdeologyPersonalityMappingTest` e `IdeologyCountryMappingTest` — id inexistente quebra o build.
+
+## Execução
+
+Siga `NEW_PROFILE.md` passo a passo, na íntegra:
+
+1. **Passo 0** — reunir `id` (kebab-case, sem colisão), `name`, uma `category` inicial válida, `description`, `countryId`, `personalityId` (escolhidos entre perfis já existentes). Decida por pesquisa/conhecimento factual quando o usuário não especificar; pergunte só se genuinamente ambíguo. A `phrase` é escrita depois, no Passo 5b, quando o vetor já existir para servir de trava.
+2. **Passo 1** — adicionar objeto ao final de `ideologies.json` (PT), estilo enxuto/factual calibrado por 2-3 exemplos vizinhos. Deixe `phrase` como string vazia por ora. Preencha `religions` por pesquisa (regra na tabela acima): a tradição em que a doutrina está de fato ancorada; confira também o `religions` do `personalityId`/`countryId` declarados para não ficar incoerente sem motivo. Preencha `regions` pela regra da tabela (`[]` se a ideologia vale em qualquer lugar).
+3. **Passo 2** — traduzir e adicionar ao final de `i18n/en/ideologies.json` (generalizar referências específicas do Brasil na versão EN). Deixe `phrase` como string vazia aqui também — ela é escrita nos dois idiomas no Passo 5b, nunca antes.
+4. **Passo 4** — conferir consistência dos JSONs (válidos, sem campo obrigatório vazio, `id` idêntico PT/EN, `countryId`/`personalityId` existentes, `religions` e `regions` presentes no PT só com valores válidos e ausentes do EN).
+5. **Passo 5** — auditoria de 240 perguntas para este único perfil, reusando os passos 2-5 de `profile-audit/README.md` (um subagente só, modelo de qualidade). **Valide com `python profile-audit/validate.py ideology {id}` antes de mesclar.** Duas checagens importam especialmente aqui: (a) o vetor não pode sair ~95% idêntico a uma ideologia já existente — seria redundante; (b) precisa bater alto com o `personalityId` declarado (abaixo de ~92%, um dos dois vetores está errado). Leia os avisos, não só o código de saída — ver "Modos de falha conhecidos" no README. Com o vetor calculado, **reconfira `religions`**: se `religiao` ≤ 35 e a lista estiver vazia, pesquise e preencha antes de mesclar. Depois calcular vetor, mesclar em `ideology-profiles.json`, arquivar em `answers/ideology/{id}.json` e atualizar `STATE.json.ideology.done` (+1 em `totalProfiles`).
+6. **Passo 5a — comparar vizinhos e revisar a categoria depois do merge.** Só depois que o vetor estiver em `ideology-profiles.json`, rode `python profile-audit/compatibility.py ideology {id}`. O script calcula e mostra as **3 ideologias mais próximas**, cada uma com percentual e categoria cadastrada. Registre as três, a categoria atual, a categoria proposta (ou `mantém`), confiança, evidências textuais/vetoriais, argumentos contrários e contradições no relatório `profile-audit/reports/category-reviews/{id}.md`, usando [IDEOLOGY_CATEGORY_REVIEW.md](../../../profile-audit/IDEOLOGY_CATEGORY_REVIEW.md). Use a distribuição das categorias dos três vizinhos como sinal para revisar a classificação; não recategorize automaticamente por maioria nem por percentual. O vetor é evidência, não um classificador automático. Se a proposta for diferente da categoria inicial, não altere PT nem EN sem confirmação explícita do usuário; continue a criação com a categoria válida atual e apresente a proposta no resumo.
+7. **Passo 5b** — com o vetor já mesclado, escrever a `phrase` em `ideologies.json` (PT) e traduzi-la em `i18n/en/ideologies.json`. Siga a seção "O campo `phrase`" de `NEW_PROFILE.md`: frase em primeira pessoa sobre o que a ideologia **defende** (parta da `description`), com o vocabulário próprio da corrente e o vetor como trava para não contradizer nenhum eixo. **Nunca** use o esqueleto "culturalmente X, politicamente Y, economicamente Z": ele gera frases intercambiáveis que não distinguem nada. Confira o tamanho (~135 car. / ~18 pal., teto 170/25) e que nenhuma outra ideologia tem frase parecida.
+8. **Passo 6** — rodar `cd backend && ..\.tools\apache-maven-3.9.15\bin\mvn.cmd test` (ou wrapper disponível). Testes relevantes: `RegionFilterTest` (falha se `regions` faltar ou for inválido), `ReligionFilterTest` (falha se `religions` faltar, tiver valor inválido ou estiver vazio com `religiao` ≤ 35), `IdeologyPhraseTest` (falha se a frase faltar, estourar o tamanho ou repetir outra), `IdeologyPersonalityMappingTest`, `IdeologyCountryMappingTest`, `ProfileMatchScorerTest`, `ScorerBenchmarkTest`, `QuizFlowAutomationTest`, `SharedResultsTest`. Corrigir causa raiz de qualquer falha, nunca pular. **Gabarito de paridade da wiki:** criar um perfil muda os resultados de outros perfis, então regenere `frontend/test/fixtures/backend-results.json` no mesmo commit com `cd backend && ..\.tools\apache-maven-3.9.15\bin\mvn.cmd test -Dtest=WikiParityFixtureTest -Dwiki.fixture=true` e confirme com `WikiParityFixtureTest` (sem a flag) e `cd frontend && npx vitest run src/wiki/engine/parity.test.ts`; sem isso o CI falha nos dois ("backend-results.json desatualizado" e "N divergências").
+9. **Passo 7** — usar a saída calculada no Passo 5a e apresentar os dois matches de personalidade, os três matches de ideologia com categoria e os dois matches de país (mesmo algoritmo de `ProfileMatchScorer.java`). Nunca estimar esses matches de cabeça.
+   As **perguntas de arquétipo** fazem parte da auditoria do Passo 5: o prompt termina com o bloco de `python profile-audit/profile_vector.py --prompt-block` (agora as 9 árvores do quiz: uma folha por tema, peso 2), a saída traz o bloco `archetype` e o vetor soma as alternativas escolhidas, como no quiz do usuário (ver "Perguntas de arquétipo" em `profile-audit/README.md`). Liste as escolhas no resumo do Passo 8.
+   **Passo 7b — tradução para os outros idiomas** — com o inglês já mesclado e os testes passando, siga o procedimento de `i18n-tools/README.md` (`sync.py status`, `extract`, tradução por subagente, `apply` e conferência) para cada idioma gerado (hoje `es`, `de`, `it`, `ru`, `fr`, `zh` e `hi`). Faça isso **antes** do resumo, por perfil ou por lote já mesclado. Confira o resultado lendo as traduções novas; se algo estiver errado, corrija à mão como o README descreve e informe no resumo. Se a tradução não puder ser feita agora, diga isso ao usuário: o perfil funciona em inglês nesses idiomas, mas as páginas `/es`, `/de`, `/it`, `/ru`, `/fr` e `/zh` do perfil sairão em inglês até a tradução rodar.
+10. **Passo 8** — apresentar resumo ao usuário: catálogo/id/name, resumo do vetor, `religions` e `regions` escolhidos (com a razão), resultado da revisão de categoria, os matches calculados no passo 7 com percentual exato, confirmação de testes, lista de arquivos tocados.
+
+## Regras que não podem ser quebradas
+
+Nunca invente um vetor sem rodar a auditoria real de 240 perguntas. Nunca use modelo fraco. Nunca deixe `countryId`/`personalityId` apontando para id inexistente. Nunca escreva a `phrase` no formato padronizado por eixos nem antes de o vetor existir. Nunca apague `answers/`.
+
+
+
+================================================
+FILE: .claude/skills/new-party/SKILL.md
+================================================
+---
+name: new-party
+description: Cria um perfil totalmente novo no catálogo party (partidos, movimentos, casas dinásticas, organizações armadas e internacionais) do projeto 12axes (metadados PT/EN, logo 1:1, auditoria de 240 perguntas, testes), seguindo NEW_PROFILE.md.
+---
+
+# /new_party <nome>
+
+Cria um **partido, movimento, casa dinástica ou organização** nova do zero — não confundir com reauditoria (`/audit_party`).
+
+## Antes de qualquer coisa
+
+Leia **NEW_PROFILE.md inteiro** (`/profile-audit`, seção "Catálogo party") e **profile-audit/README.md inteiro** — o primeiro descreve o processo de criação, o segundo é reusado integralmente no passo 5 (auditoria pergunta-a-pergunta).
+
+## Parâmetros fixos deste catálogo
+
+| Campo | Valor |
+|---|---|
+| `CATALOG` | `party` |
+| Metadados PT | `backend/src/main/resources/data/parties.json` |
+| Metadados EN | `backend/src/main/resources/data/i18n/en/parties.json` (só `id`, `name`, `category`, `description`) |
+| Perfis com vetor | `backend/src/main/resources/data/parties-profiles.json` (chave `partyId`) |
+| Campos obrigatórios | `id`, `name`, `category`, `description`, `logoPath`, `logoSourceName`, `logoSourceUrl`, `logoNote`, `countryId`, `historical`, `period`, `religions`, `regions` |
+| `id` | kebab-case sem acento. Quando o nome colide entre países ou eras, o `id` leva o país e/ou a era (`partido-republicano-eua`, `partido-republicano-eua-new-deal`), e o `name` exibido distingue (ex.: "Partido Republicano (era New Deal)"). |
+| `name` | Formato **"Nome do Partido (Sigla)"** ou só **"Nome do Partido"** (PT e EN). **Nunca** inclua o país no nome (nada de "(Sigla, País)" nem "(Hungria)"): a UI já mostra a bandeira e a descrição abaixo, então o país no nome é redundante e deixa o texto grande. Para distinguir eras ou ramos, use só o complemento ("Partido Republicano (era New Deal)", "Casa de Bourbon (ramo francês)"). |
+| `category` | valor fechado em PT: `Partido`, `Movimento`, `Casa dinástica`, `Organização armada`, `Organização internacional`. Vive no PT; o EN traduz o rótulo (`Party`, `Movement`, `Dynastic house`, `Armed organization`, `International organization`). O backend e o `validate.py` bloqueiam valor fora da lista. |
+| `countryId` | **obrigatório**: id de um país já existente em `countries.json`, atual ou histórico (ex.: NSDAP → `alemanha-nazista-terceiro-reich`; Partido Republicano da era New Deal → `eua-new-deal`; AIB → `brasil-era-vargas`; organização sem Estado, como a Al-Qaeda, usa o país de maior associação, `afeganistao`). O backend rejeita id inexistente e resolve `countryName` por idioma. |
+| `historical` / `period` | `historical: true` + `period` preenchido (ex.: `"1933–1945"`) quando o perfil representa a organização num período específico, extinta ou muito diferente da atual. Organização atual: `historical: false`, `period: ""`. A mesma organização em duas eras vira dois perfis. |
+| `regions` | quiz por região, só no PT (ver "O campo `regions`" em `NEW_PROFILE.md`): valores `latam`, `europe` (Europa com Rússia, EUA e Canadá), `asia` (Ásia, Oriente Médio e Oceania) e `global` (África, só no modo Mundo todo); lista com mais de um valor quando pertence a duas regiões (Rússia e Turquia = `["europe", "asia"]`). Partido: a região do `countryId`; obrigatório, nunca `[]`. |
+| `religions` | mesma regra dos demais catálogos: com `religiao` ≤ 35 a marcação é obrigatória; com `religiao` > 35 o padrão é `[]`, salvo quando a religião é a identidade do perfil. Para **partido/organização**: marque a religião que é parte relevante da doutrina, da base ou da identidade (Al-Qaeda `["sunni"]`, Hezbollah `["shia"]`, AIB `["catholic"]`, casa dinástica católica `["catholic"]`); partido secular ou de base religiosa difusa fica `[]`. O valor vem de pesquisa, nunca do vetor. Vertente cristã: siga a subseção "Vertente cristã" de `NEW_PROFILE.md` e "Vertente islâmica" (mesmo arquivo). Vive só no PT. Organização pagã, esotérica ou hostil ao cristianismo (SS) = `["other", "only"]`; partido ou movimento antissemita ou identitário do mundo cristão europeu (NSDAP, União Britânica de Fascistas) = `catholic, protestant, other`, nunca `[]`; partido laico de massa com base diversa (RN, Democratas da Suécia) fica `[]`. Ver "Perfis ligados a um campo cultural ou religioso específico" em `NEW_PROFILE.md`. |
+| Imagem | **logo quadrado 1:1** em `frontend/public/parties/logos/{id}.png` (480x480 PNG, fundo transparente), a partir do **símbolo oficial** mostrado na Wikipédia/Wikimedia Commons (infobox do artigo). Ver Passo 3. |
+
+## Execução
+
+Siga `NEW_PROFILE.md` passo a passo, na íntegra:
+
+1. **Passo 0** — reunir `id`, `name`, `category`, `description`, `countryId`, se é `historical`/`period`. Decida por pesquisa quando o usuário não especificar; pergunte só se genuinamente ambíguo (duas organizações homônimas, por exemplo).
+2. **Passo 1** — adicionar o objeto ao final de `parties.json`, `description` no tamanho padrão (~30 palavras / ~220 caracteres, teto 45/280), factual, citando os 2-3 traços mais definidores e sem opinião.
+3. **Passo 2** — traduzir e adicionar ao final de `i18n/en/parties.json` (`id`, `name`, `category`, `description`; generalizar referências específicas do Brasil).
+4. **Passo 3 (logo)** — baixar o símbolo oficial da Wikipédia/Commons (`Special:FilePath/<arquivo>`, com o nome URL-encoded; prefira o SVG original) para uma pasta temporária e gerar o quadrado com `cd frontend && npm run square:logo -- <arquivo-baixado> public/parties/logos/{id}.png`. O script centraliza sem distorcer nem cortar numa tela 480x480 transparente com margem. Se um perfil histórico usa o mesmo símbolo de outro (ex.: dois eras do mesmo partido), copie o PNG. Preencha `logoPath`, `logoSourceName`, `logoSourceUrl` (página do arquivo no Commons) e `logoNote`. Se não for possível baixar, diga isso ao usuário, nunca finja. Confira o resultado visualmente.
+5. **Passo 4** — conferir consistência dos JSONs (válidos, sem campo obrigatório vazio, `id` idêntico PT/EN, `countryId` existente, `religions` só no PT, `regions` presente e não vazio, só no PT).
+6. **Passo 5** — **Regra de partido/organização: responda pela PRÁTICA e pelas IDEIAS.** O prompt deve instruir o subagente a responder como o próprio partido/grupo/organização pela prática real (no governo, a política efetiva; na oposição ou na clandestinidade, a ação e a estratégia; para grupo armado, a prática e a doutrina declarada) e pelas ideias e valores programáticos, e não pelo que críticos, apoiadores isolados ou a população pensam; em perfil histórico, vale o período; em `representacao`, democracia interna e eleições formais não contam se, no poder, o partido elimina oposição, imprensa livre ou alternância. Acrescente um parágrafo "FATO PÚBLICO E CALIBRAÇÃO" com a prática e as ideias concretas, as tensões internas e o que diferencia o perfil dos vizinhos prováveis (ex.: o mesmo partido em outra era), como contexto e nunca como alvo numérico. Auditoria de 240 perguntas para este único perfil, reusando os passos 2-5 de `profile-audit/README.md` (um subagente só, modelo de qualidade, nunca Haiku). **Valide com `python profile-audit/validate.py party {id}` antes de mesclar** (forma, neutros, conteúdo, categoria, país e logo 1:1); leia os avisos, não só o código de saída. Se sair ~95% idêntico a outro partido (sobretudo da mesma organização em outra era), pergunte ao usuário antes de mesclar. Reconfira `religions` com o vetor calculado. Depois calcular o vetor (`profile_vector.compute_vector`), **acrescentar** `{partyId, vector}` em `parties-profiles.json`, arquivar em `answers/party/{id}.json`, adicionar o id em `STATE.json.party.done` (+1 em `totalProfiles`).
+7. **Passo 6** — rodar `cd backend && mvn test` (ou o wrapper disponível; ver `NEW_PROFILE.md`). Testes relevantes: `PartyCatalogTest` (campos, categoria, país, logo 1:1, vetor com os 12 eixos, `religions`), `QuizResultPayloadTest`, `SharedResultsTest`, `CompareControllerTest`, `ReligionFilterTest`, `RegionFilterTest` (falha se `regions` faltar ou for inválido). Corrigir a causa raiz de qualquer falha, nunca pular. **Gabarito de paridade da wiki:** criar um perfil muda os resultados de outros perfis, então regenere `frontend/test/fixtures/backend-results.json` no mesmo commit com `cd backend && ..\.tools\apache-maven-3.9.15\bin\mvn.cmd test -Dtest=WikiParityFixtureTest -Dwiki.fixture=true` e confirme com `WikiParityFixtureTest` (sem a flag) e `cd frontend && npx vitest run src/wiki/engine/parity.test.ts`; sem isso o CI falha nos dois ("backend-results.json desatualizado" e "N divergências").
+8. **Passo 7** — rodar `python profile-audit/compatibility.py party {id}` para calcular os dois matches de personalidade, de ideologia, de país e de partido/organização (mesmo algoritmo de `ProfileMatchScorer.java`; aplica o filtro de religião). Nunca estimar de cabeça. As perguntas de arquétipo fazem parte da auditoria do Passo 5: liste as escolhas no resumo.
+   **Passo 7b — tradução para os outros idiomas** — com o inglês já mesclado e os testes passando, siga o procedimento de `i18n-tools/README.md` (`sync.py status`, `extract`, tradução por subagente, `apply` e conferência) para cada idioma gerado (hoje `es`, `de`, `it`, `ru`, `fr`, `zh` e `hi`). Faça isso **antes** do resumo, por perfil ou por lote já mesclado. Confira o resultado lendo as traduções novas; se algo estiver errado, corrija à mão como o README descreve e informe no resumo. Se a tradução não puder ser feita agora, diga isso ao usuário: o perfil funciona em inglês nesses idiomas, mas as páginas `/es`, `/de`, `/it`, `/ru`, `/fr` e `/zh` do perfil sairão em inglês até a tradução rodar.
+9. **Passo 8** — apresentar resumo: catálogo/id/name/país associado, vetor, `religions` e `regions` (com a razão), matches com percentual exato, testes e arquivos tocados.
+
+## Regras que não podem ser quebradas
+
+Nunca invente um vetor sem rodar a auditoria real de 240 perguntas. Nunca use modelo fraco. Nunca copie as respostas de outro perfil (nem da mesma organização em outra era). Nunca deixe `countryId` apontando para id inexistente. Nunca use logo que não seja o símbolo oficial mostrado na Wikipédia, nem logo fora do formato 1:1. Nunca apague `answers/`. Nunca afirme logo baixado ou testes passando sem ter feito de fato.
+
+
+
+================================================
+FILE: .claude/skills/new-personality/SKILL.md
+================================================
+---
+name: new-personality
+description: Cria um perfil totalmente novo no catálogo personality do projeto 12axes (metadados PT/EN, retrato, auditoria de 240 perguntas, testes), seguindo NEW_PROFILE.md.
+---
+
+# /new_personality <nome>
+
+Cria uma **personalidade** nova do zero — não confundir com reauditoria (`/audit_personality`).
+
+## Antes de qualquer coisa
+
+Leia **NEW_PROFILE.md inteiro** (`/profile-audit`) e **profile-audit/README.md inteiro** — o primeiro descreve o processo de criação completo, o segundo é reusado integralmente no passo 5 (auditoria pergunta-a-pergunta).
+
+## Parâmetros fixos deste catálogo
+
+| Campo | Valor |
+|---|---|
+| `CATALOG` | `personality` |
+| Metadados PT | `backend/src/main/resources/data/personalities.json` |
+| Metadados EN | `backend/src/main/resources/data/i18n/en/personalities.json` |
+| Perfis com vetor | `backend/src/main/resources/data/personality-profiles.json` (chave `personalityId`) |
+| Campos obrigatórios | `id`, `name`, `role`, `category`, `lifespan`, `description`, `imagePath`, `imageSourceName`, `imageSourceUrl`, `imageNote`, `religions`, `regions` |
+| `role` | texto curto que diz **quem é a pessoa e por que é conhecida** (não só a ocupação), em PT e EN: **máx. 30 caracteres e 5 palavras**; "Pai da psicanálise", "Fundador da Kyocera", "Autor de Os Sertões", "4º Presidente do Brasil" (ordinal correto, nunca chutado); evite rótulo genérico sozinho ("Político", "Estadista", "Filósofo") quando há um fato que define a pessoa; sem listas de profissões, só a inicial maiúscula, sem ponto final (regras completas em `NEW_PROFILE.md`, "O campo `role`") |
+| `category` | um de: `politico`, `religioso`, `economista`, `filosofo`, `teorico`, `empresario`, `intelectual`, `ativista` (ver NEW_PROFILE.md) |
+| `regions` | quiz por região, só no PT (ver "O campo `regions`" em `NEW_PROFILE.md`): valores `latam`, `europe` (Europa com Rússia, EUA e Canadá), `asia` (Ásia, Oriente Médio e Oceania) e `global` (África, só no modo Mundo todo); lista com mais de um valor quando o perfil pertence a duas regiões (Rússia e Turquia = `["europe", "asia"]`). Personalidade: região onde nasceu **ou** é politicamente relevante; obrigatório, nunca `[]`. |
+
+| `religions` | valores fechados `catholic`, `protestant`, `orthodox` (o cristianismo é dividido por denominação; perfil ambíguo ou sem denominação leva mais de uma, ou as três), `sunni`, `shia` (o islamismo é dividido por vertente: perfil sem vertente específica ou ambíguo leva as duas), `judaism`, `buddhism`, `hinduism`, `other` (xintoísmo, sikhismo, religiões antigas) ou `[]`; pode haver mais de um. Primeiro o vetor: com `religiao` ≤ 35 a marcação é obrigatória; com `religiao` > 35 o padrão é `[]`, salvo quando a religião é a identidade do perfil (doutrina religiosa por definição, liderança ou fundação religiosa, ou, em personalidades, posição política ou religiosa forte ligada à fé, como Milei, Biden e Mamdani; só `["other"]` pode ficar sempre). Depois, regra **por catálogo** (teste: a religião é parte relevante do que o perfil representa?): **país** = só a religião majoritária ou a tradição dominante, quando o vetor pede marcação, e `[]` para regimes marcados pela perseguição religiosa (Coreia do Norte, URSS); **ideologia** = doutrina com base religiosa explícita ou que defende uma religião como parte da identidade política (Democracia Cristã, Islamismo, Distributismo); **personalidade** = fé pública que aparece na atuação, liderança religiosa ou apoio declarado a uma causa religiosa, nunca só origem étnica ou cultural (Einstein e Friedman = `[]`), e apoio político a Israel não é causa judaica. Aliança só diplomática/militar não conta (Trump = `["protestant"]`, o sionismo cristão é causa cristã; Arábia Saudita = `["sunni"]`). Lembre que o filtro **esconde** perfis marcados só com outra religião: marcar a mais tira o perfil de quem escolheu outra tradição; `other` só é curinga quando está sozinho. Se o vetor tiver `religiao` ≤ 35 e o texto disser que o perfil é secular, reaudite o vetor em vez de apagar a religião. Com o vetor calculado, `religiao` ≤ 35 (lado religioso) **exige** ao menos um valor — o `validate.py` ([RELIGIAO]) e o `ReligionFilterTest` bloqueiam —, mas o valor vem de pesquisa, **nunca** do vetor. Vive só no JSON PT, como `category`. Perfil exclusivo de uma religião (a religião é a identidade dele, ex.: Sionismo Trabalhista) leva o marcador `"only"` ao lado, como `["judaism", "only"]`: só aparece para quem escolheu essa religião. Ver "O campo `religions`" em `NEW_PROFILE.md` Vertente cristã: siga a subseção "Vertente cristã" de `profile-audit/NEW_PROFILE.md` e "Vertente islâmica" (mesmo arquivo) (personalidade: autodeclaração pública > pertencimento formal > batismo > contexto, que é sempre provisório; conversão no meio da carreira = as duas; anglicano = `protestant`; Pais da Igreja = as três; fé em disputa = as duas). Máximo de 3 marcas cristãs, na dúvida duas, nunca "católico por padrão"; sem base = provisório. Figura pagã, esotérica ou anticristã declarada (Himmler, Evola) = `["other", "only"]`; figura nazista ou antissemita do mundo cristão europeu (Hitler, Goebbels, Mosley) = `catholic, protestant, other`, nunca `[]` nem as sete; só marque a vertente com base explícita (os Strasser nasceram católicos, sem sinal protestante). Ver "Perfis ligados a um campo cultural ou religioso específico" em `NEW_PROFILE.md`. |
+| Imagem | retrato em `frontend/public/personalities/portraits/{id}.jpg` (Wikimedia Commons/Wikipédia) |
+
+## Execução
+
+Siga `NEW_PROFILE.md` passo a passo, na íntegra:
+
+1. **Passo 0** — reunir `id` (kebab-case, sem colisão), `name`, `role`, `category`, `lifespan`, `description`. **`role`** segue a regra da tabela acima: curto (≤ 30 caracteres, ≤ 5 palavras, PT e EN) e específico sobre por que a pessoa é conhecida; o mesmo texto traduzido vai no EN do Passo 2. **`category`** é um dos 8 valores fechados (tabela em `NEW_PROFILE.md`): `role` descreve em texto livre, `category` agrupa. Na dúvida entre `filosofo` e `teorico`: filósofo é pensamento abstrato geral, teórico formulou doutrina política operacional. `religioso` cobre quem trata de religião **a favor ou contra** (Lutero e Nietzsche estão os dois lá); ser apenas irreligioso não basta, a obra tem de ser sobre o tema. Se o usuário não informou algo essencial, decida por pesquisa/conhecimento factual; só pergunte se a ambiguidade for genuinamente irresolvível (ex.: nome muito comum).
+2. **Passo 1** — adicionar objeto ao final de `personalities.json` (PT), já com `religions` e `regions` decididos por pesquisa (regras na tabela acima).
+3. **Passo 2** — traduzir e adicionar ao final de `i18n/en/personalities.json` (o `role` em EN segue a mesma regra de tamanho e conteúdo; regras de tradução/generalização de referências específicas do Brasil na seção correspondente do NEW_PROFILE.md).
+4. **Passo 3** — baixar retrato real para `frontend/public/personalities/portraits/{id}.jpg` e preencher `imagePath`/`imageSourceName`/`imageSourceUrl`/`imageNote`. Se não for possível baixar, diga isso explicitamente ao usuário — nunca finja. **Logo em seguida, comprima**: `cd frontend && npm run optimize:images -- public/personalities/portraits/{id}.jpg` (imagens da Wikimedia costumam vir gigantes — já tivemos um retrato de 52MB — e isso estoura os limites de banda da Vercel). Nunca pule esse passo nem deixe para depois.
+5. **Passo 4** — conferir consistência dos JSONs (válidos, sem campo obrigatório vazio, `id` idêntico PT/EN, `category` presente no PT e entre os 8 valores, `religions` presente no PT só com valores válidos, `regions` presente e não vazio). `category`, `religions` e `regions` **não** vão no arquivo EN.
+6. **Passo 5** — auditoria de 240 perguntas para este único perfil, reusando os passos 2-5 de `profile-audit/README.md` (um subagente só, modelo de qualidade). **Valide com `python profile-audit/validate.py personality {id}` antes de mesclar** — forma, neutros e conteúdo; leia os avisos, não só o código de saída. Com o vetor calculado, **reconfira `religions`**: se `religiao` ≤ 35 e a lista estiver vazia, pesquise e preencha antes de mesclar. Depois calcular vetor, mesclar em `personality-profiles.json`, arquivar em `answers/personality/{id}.json`, atualizar `STATE.json.personality.done` (+1 em `totalProfiles`).
+7. **Passo 5b — livro** — conferir se a personalidade escreveu um livro relevante e adicioná-lo a `backend/src/main/resources/data/books.json` (um livro por personalidade; se o `personalityId` já existir lá, não duplique):
+   - Só entra obra **escrita pela própria personalidade** e sobre política, economia, filosofia política ou tema diretamente relacionado (religião/sociedade só quando a obra tem peso político, ex.: *Rerum Novarum*, *A Cidade de Deus*). Ficção sem peso político, autoajuda, ciência pura e memórias sem conteúdo político não entram. Sem obra assim, **não adicione nada** e diga isso no resumo; nunca invente um livro.
+   - Com mais de uma obra, escolha a mais popular/relevante/importante para o pensamento político da pessoa.
+   - Formato (mesmo dos demais itens; `year` = primeira publicação, negativo para a.C.; `url` fica vazio, o usuário preenche os links de afiliado):
+     `{ "personalityId": "<id>", "title": { "pt": "<título da edição brasileira>", "en": "<título em inglês>", "es": "<título em espanhol>", "de": "<título em alemão>", "it": "<título em italiano>", "ru": "<título em russo>", "fr": "<título em francês>", "zh": "<título em chinês>", "hi": "<título em hindi>" }, "year": <ano>, "url": { "pt": "", "en": "" } }`
+   - `title.pt` = título com que a obra circula no Brasil; sem tradução, repita o original. `title.en` = título em inglês; sem tradução para o inglês, repita o original. **`title.es` = título com que a obra circula em espanhol (obrigatório; o teste `BookRecommendationTest` falha sem ele): só use um título espanhol de que tenha certeza de que a edição existe; sem edição em espanhol conhecida, repita o título original (o `en` quando a obra é em inglês). Nunca invente tradução. `title.de`, `title.it`, `title.ru` e `title.fr`, `title.zh` seguem a mesma regra para o alemão, o italiano, o russo e o francês (obrigatórios; o `BookRecommendationTest` falha sem eles): título da edição alemã/italiana/russa/francesa de que tenha certeza; sem ela, repita o original (em russo, pode traduzir o título descritivamente).** O `url` continua só `pt` e `en`: no espanhol, no alemão, no italiano, no russo e no francês a busca vai para a Amazon americana, com o título em inglês. **`title.zh` também é obrigatório**: título da edição chinesa só se tiver certeza, senão repita o original. **`title.hi` também é obrigatório**: título em hindi só quando a obra circula com ele, senão repita o inglês.
+   - Não inclua obras de propaganda de ódio (ex.: *Mein Kampf*); na dúvida, pergunte ao usuário.
+   - Adicione ao final do array, mantenha o JSON válido (`python -c "import json;json.load(open('backend/src/main/resources/data/books.json',encoding='utf-8'))"`) e cite o livro escolhido (ou a ausência) no resumo final.
+7. **Passo 6** — rodar `cd backend && ..\.tools\apache-maven-3.9.15\bin\mvn.cmd test` (ou wrapper disponível). Testes relevantes: `PersonalityCategoryTest` (falha se `category` faltar ou for inválida), `RegionFilterTest` (falha se `regions` faltar ou for inválido), `ReligionFilterTest` (falha se `religions` faltar, tiver valor inválido ou estiver vazio com `religiao` ≤ 35), `PersonalityCategoryMatchTest`, `IdeologyPersonalityMappingTest`, `ProfileMatchScorerTest`, `ScorerBenchmarkTest`, `QuizFlowAutomationTest`, `SharedResultsTest`. Corrigir causa raiz de qualquer falha, nunca pular. **Gabarito de paridade da wiki:** criar um perfil muda os resultados de outros perfis, então regenere `frontend/test/fixtures/backend-results.json` no mesmo commit com `cd backend && ..\.tools\apache-maven-3.9.15\bin\mvn.cmd test -Dtest=WikiParityFixtureTest -Dwiki.fixture=true` e confirme com `WikiParityFixtureTest` (sem a flag) e `cd frontend && npx vitest run src/wiki/engine/parity.test.ts`; sem isso o CI falha nos dois ("backend-results.json desatualizado" e "N divergências").
+8. **Passo 7** — rodar `python profile-audit/compatibility.py personality {id}` para calcular as duas personalidades, duas ideologias e dois países mais compatíveis com o vetor recém-criado (mesmo algoritmo de `ProfileMatchScorer.java`). Nunca estimar esses matches de cabeça.
+   As **perguntas de arquétipo** fazem parte da auditoria do Passo 5: o prompt termina com o bloco de `python profile-audit/profile_vector.py --prompt-block` (agora as 9 árvores do quiz: uma folha por tema, peso 2), a saída traz o bloco `archetype` e o vetor soma as alternativas escolhidas, como no quiz do usuário (ver "Perguntas de arquétipo" em `profile-audit/README.md`). Liste as escolhas no resumo do Passo 8.
+   **Passo 7b — tradução para os outros idiomas** — com o inglês já mesclado e os testes passando, siga o procedimento de `i18n-tools/README.md` (`sync.py status`, `extract`, tradução por subagente, `apply` e conferência) para cada idioma gerado (hoje `es`, `de`, `it`, `ru`, `fr`, `zh` e `hi`). Faça isso **antes** do resumo, por perfil ou por lote já mesclado. Confira o resultado lendo as traduções novas; se algo estiver errado, corrija à mão como o README descreve e informe no resumo. Se a tradução não puder ser feita agora, diga isso ao usuário: o perfil funciona em inglês nesses idiomas, mas as páginas `/es`, `/de`, `/it`, `/ru`, `/fr` e `/zh` do perfil sairão em inglês até a tradução rodar.
+9. **Passo 8** — apresentar resumo ao usuário: catálogo/id/name, resumo do vetor, `religions` e `regions` escolhidos (com a razão), livro adicionado a `books.json` (ou por que nenhum), os matches calculados no passo 7 com percentual exato, confirmação de testes, lista de arquivos tocados.
+
+## Regras que não podem ser quebradas
+
+Nunca invente um vetor sem rodar a auditoria real de 240 perguntas. Nunca use modelo fraco. Nunca afirme imagem baixada ou testes passando sem ter feito de fato. Nunca apague `answers/`. Nunca deixe uma imagem baixada da internet sem rodar `npm run optimize:images` antes de seguir em frente.
+
+

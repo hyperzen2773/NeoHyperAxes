@@ -23,39 +23,43 @@
   --nha-brand-soft: #efefef;
   --nha-brand-ink: #ffffff;
 
-  /* Calm, muted solid data colors for neutral A/B indicators */
-  --nha-pole-a: #245a73;
-  --nha-pole-a-soft: #edf3f6;
-  --nha-pole-b: #9e3e5a;
-  --nha-pole-b-soft: #f6edf0;
+  /* Vibrant solid data colors for neutral A/B indicators */
+  --nha-pole-a: #0284c7;
+  --nha-pole-a-soft: #e0f2fe;
+  --nha-pole-b: #e11d48;
+  --nha-pole-b-soft: #ffe4e6;
 
-  --nha-canvas: #f5f5f5;
+  --nha-canvas: #f4f4f6;
   --nha-paper: #ffffff;
-  --nha-sand: #ededee;
-  --nha-line: #e2e2e4;
-  --nha-ink: #111111;
-  --nha-ink-2: #262629;
-  --nha-muted: #58585e;
-  --nha-faint: #75757b;
+  --nha-sand: #ebedf0;
+  --nha-line: #e2e4e9;
+  --nha-ink: #0f1014;
+  --nha-ink-2: #24262c;
+  --nha-muted: #555862;
+  --nha-faint: #727682;
 
   /* 5 Group tones synced with src/app/data/palette.ts */
-  --grp-governance: #245a73;
-  --grp-economy: #8f6219;
-  --grp-society: #9e3e5a;
-  --grp-ethics: #4f4c73;
-  --grp-philosophy: #366146;
+  --grp-governance: #1d4ed8;
+  --grp-economy: #d97706;
+  --grp-society: #be123c;
+  --grp-ethics: #6d28d9;
+  --grp-philosophy: #047857;
 
-  /* 5 Category scale tokens: Groups, Axes, Values, Profiles, Pole */
-  --nha-cat-groups: #245a73;
-  --nha-cat-groups-soft: #edf3f6;
-  --nha-cat-axes: #4f4c73;
-  --nha-cat-axes-soft: #f0eff5;
-  --nha-cat-values: #366146;
-  --nha-cat-values-soft: #edf3ef;
-  --nha-cat-profiles: #8f6219;
-  --nha-cat-profiles-soft: #f5f0e6;
-  --nha-cat-pole: #9e3e5a;
-  --nha-cat-pole-soft: #f6edf0;
+  /* 5 Category scale tokens: Groups, Axes, Values, Ideologies, Pole */
+  --nha-cat-groups: #1d4ed8;
+  --nha-cat-groups-soft: #dbeafe;
+  --nha-cat-axes: #6d28d9;
+  --nha-cat-axes-soft: #ede9fe;
+  --nha-cat-values: #047857;
+  --nha-cat-values-soft: #d1fae5;
+  --nha-cat-ideologies: #d97706;
+  --nha-cat-ideologies-soft: #fef3c7;
+  --nha-cat-pole: #be123c;
+  --nha-cat-pole-soft: #ffe4e6;
+
+  /* Semantic destructive / validation feedback separate from data pole colors */
+  --nha-danger: #b4233b;
+  --nha-danger-soft: #fdf2f4;
 }
 
 .dark {
@@ -75,35 +79,39 @@
   --nha-brand-soft: #222226;
   --nha-brand-ink: #0a0a0b;
 
-  --nha-pole-a: #6da4bf;
-  --nha-pole-a-soft: #17232a;
-  --nha-pole-b: #c77b91;
-  --nha-pole-b-soft: #291b20;
+  --nha-pole-a: #38bdf8;
+  --nha-pole-a-soft: #0c2638;
+  --nha-pole-b: #fb7185;
+  --nha-pole-b-soft: #361320;
 
-  --nha-canvas: #0f0f11;
-  --nha-paper: #161618;
-  --nha-sand: #222226;
-  --nha-line: #2a2a2f;
-  --nha-ink: #f4f4f5;
-  --nha-ink-2: #d4d4d8;
-  --nha-muted: #9898a0;
-  --nha-faint: #6e6e77;
+  --nha-canvas: #0b0c10;
+  --nha-paper: #14161c;
+  --nha-sand: #20232c;
+  --nha-line: #292d38;
+  --nha-ink: #f4f5f7;
+  --nha-ink-2: #d6d9e0;
+  --nha-muted: #9aa0ad;
+  --nha-faint: #6f7685;
 
-  /* 5 Category scale tokens legible on dark surfaces */
-  --nha-cat-groups: #6da4bf;
-  --nha-cat-groups-soft: #17232a;
-  --nha-cat-axes: #a099cc;
-  --nha-cat-axes-soft: #1f1e29;
-  --nha-cat-values: #78ad8c;
-  --nha-cat-values-soft: #18241d;
-  --nha-cat-profiles: #cfa461;
-  --nha-cat-profiles-soft: #261f14;
-  --nha-cat-pole: #c77b91;
-  --nha-cat-pole-soft: #291b20;
+  /* 5 Category scale tokens vivid and legible on dark surfaces */
+  --nha-cat-groups: #38bdf8;
+  --nha-cat-groups-soft: #0c2638;
+  --nha-cat-axes: #a78bfa;
+  --nha-cat-axes-soft: #22173d;
+  --nha-cat-values: #34d399;
+  --nha-cat-values-soft: #0b2d22;
+  --nha-cat-ideologies: #fbbf24;
+  --nha-cat-ideologies-soft: #33240a;
+  --nha-cat-pole: #fb7185;
+  --nha-cat-pole-soft: #361320;
+
+  --nha-danger: #e06c7f;
+  --nha-danger-soft: #2b171b;
 }
 
 @theme {
   --color-masthead: var(--nha-masthead);
+  --color-masthead-hover: var(--nha-masthead-hover);
   --color-masthead-ink: var(--nha-masthead-ink);
   --color-masthead-muted: var(--nha-masthead-muted);
   --color-masthead-accent: var(--nha-masthead-accent);
@@ -127,10 +135,13 @@
   --color-cat-axes-soft: var(--nha-cat-axes-soft);
   --color-cat-values: var(--nha-cat-values);
   --color-cat-values-soft: var(--nha-cat-values-soft);
-  --color-cat-profiles: var(--nha-cat-profiles);
-  --color-cat-profiles-soft: var(--nha-cat-profiles-soft);
+  --color-cat-ideologies: var(--nha-cat-ideologies);
+  --color-cat-ideologies-soft: var(--nha-cat-ideologies-soft);
   --color-cat-pole: var(--nha-cat-pole);
   --color-cat-pole-soft: var(--nha-cat-pole-soft);
+
+  --color-danger: var(--nha-danger);
+  --color-danger-soft: var(--nha-danger-soft);
 
   --color-canvas: var(--nha-canvas);
   --color-paper: var(--nha-paper);
@@ -181,54 +192,206 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* Uniform minimal editorial surface — identical across every page */
+/* Uniform minimal borderless editorial surface - identical across every page */
 .nha-card {
   background-color: var(--nha-paper);
-  border: 1px solid var(--nha-line);
+  border: 0;
 }
 
-/* Subtle tinted data surface driven by per-item CSS var --c (Groups, Axes, Values, Profiles, Pole) */
+/* Subtle tinted data surface driven by per-item CSS var --c */
 .nha-tint-card {
-  background-color: color-mix(in srgb, var(--c, var(--nha-brand)) 6%, var(--nha-paper));
-  border: 1px solid var(--nha-line);
+  background-color: color-mix(in srgb, var(--c, var(--nha-brand)) 9%, var(--nha-paper));
+  border: 0;
 }
 
 .nha-tint-text {
   color: var(--c, var(--nha-brand));
 }
 
-.nha-tint-border {
-  border-color: color-mix(in srgb, var(--c, var(--nha-brand)) 35%, var(--nha-line));
-}
-
 .nha-tint-chip {
-  background-color: color-mix(in srgb, var(--c, var(--nha-brand)) 10%, var(--nha-paper));
-  border: 1px solid color-mix(in srgb, var(--c, var(--nha-brand)) 32%, var(--nha-line));
+  background-color: color-mix(in srgb, var(--c, var(--nha-brand)) 13%, var(--nha-paper));
+  border: 0;
   color: var(--c, var(--nha-brand));
 }
 
 .nha-tint-chip-active {
   background-color: var(--c, var(--nha-brand));
-  border: 1px solid var(--c, var(--nha-brand));
+  border: 0;
   color: #ffffff;
 }
 
-.dark .nha-tint-card {
-  background-color: color-mix(in srgb, var(--c, var(--nha-brand)) 14%, var(--nha-paper));
+/* Unified metadata typography across Home, Quiz, Results, Data, and History */
+.nha-meta {
+  font-family: var(--font-sans);
+  font-size: 0.75rem;
+  font-weight: 500;
+  line-height: 1.45;
+  color: var(--nha-muted);
+  font-variant-numeric: tabular-nums;
 }
 
-.dark .nha-tint-border {
-  border-color: color-mix(in oklab, var(--c, var(--nha-brand)) 48%, var(--nha-line));
+/* Unified borderless input and select controls */
+.nha-input,
+.nha-select {
+  height: 2.375rem;
+  border-radius: 0.75rem;
+  border: 0;
+  background-color: var(--nha-sand);
+  color: var(--nha-ink);
+  font-family: var(--font-sans);
+  font-size: 0.875rem;
+  line-height: 1.25;
+  transition: background-color 150ms ease;
+}
+
+.nha-input::placeholder {
+  color: var(--nha-faint);
+}
+
+.nha-input:focus,
+.nha-select:focus {
+  background-color: var(--nha-paper);
+}
+
+.nha-select {
+  padding-inline: 0.75rem;
+  font-family: var(--font-display);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  cursor: pointer;
+  min-width: 0;
+  max-width: 100%;
+}
+
+.nha-select-trigger {
+  display: inline-flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  height: 2.375rem;
+  padding-left: 0.875rem;
+  padding-right: 0.625rem;
+  border-radius: 0.75rem;
+  border: 0;
+  background-color: var(--nha-sand);
+  color: var(--nha-ink);
+  font-family: var(--font-display);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1;
+  cursor: pointer;
+  transition: background-color 150ms ease;
+}
+
+.nha-select-trigger:hover {
+  background-color: color-mix(in srgb, var(--nha-ink) 11%, var(--nha-sand));
+}
+
+.nha-select-menu {
+  box-shadow: 0 12px 32px rgba(0, 0, 0, 0.14);
+}
+
+.dark .nha-select-menu {
+  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
+}
+
+/* Result-adaptive outer surface tint driven by --c (no decorative geometry) */
+.nha-result-hero {
+  background-color: color-mix(in srgb, var(--c, var(--nha-hero-bg)) 6%, var(--nha-hero-bg));
+  border-bottom-color: color-mix(in srgb, var(--c, var(--nha-line)) 26%, var(--nha-line));
+}
+
+.nha-result-header {
+  border-bottom-color: color-mix(in srgb, var(--c, var(--nha-line)) 32%, var(--nha-line));
+}
+
+/* Unified borderless button system shared across pages */
+.nha-btn {
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.375rem;
+  height: 2.5rem;
+  padding-inline: 1rem;
+  border-radius: 0.75rem;
+  border: 0;
+  font-family: var(--font-display);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  line-height: 1;
+  white-space: nowrap;
+  cursor: pointer;
+  transition: background-color 150ms ease, color 150ms ease, opacity 150ms ease;
+}
+
+.nha-btn-sm {
+  height: 2.25rem;
+  padding-inline: 0.875rem;
+  font-size: 0.75rem;
+}
+
+.nha-btn:disabled {
+  opacity: 0.45;
+  cursor: not-allowed;
+}
+
+.nha-btn-primary {
+  background-color: var(--c, var(--nha-brand));
+  color: #ffffff;
+}
+
+.nha-btn-primary:hover:not(:disabled) {
+  opacity: 0.9;
+}
+
+.nha-btn-primary-neutral {
+  background-color: var(--nha-brand);
+  color: var(--nha-brand-ink);
+}
+
+.nha-btn-primary-neutral:hover:not(:disabled) {
+  opacity: 0.9;
+}
+
+.nha-btn-secondary {
+  background-color: var(--nha-sand);
+  color: var(--nha-ink);
+}
+
+.nha-btn-secondary:hover:not(:disabled) {
+  background-color: color-mix(in srgb, var(--nha-ink) 11%, var(--nha-sand));
+}
+
+.nha-btn-danger {
+  background-color: var(--nha-sand);
+  color: var(--nha-muted);
+}
+
+.nha-btn-danger:hover:not(:disabled) {
+  background-color: var(--nha-danger-soft);
+  color: var(--nha-danger);
+}
+
+.dark .nha-result-hero {
+  background-color: color-mix(in srgb, var(--c, var(--nha-hero-bg)) 14%, var(--nha-hero-bg));
+  border-bottom-color: color-mix(in oklab, var(--c, var(--nha-line)) 40%, var(--nha-line));
+}
+
+.dark .nha-result-header {
+  border-bottom-color: color-mix(in oklab, var(--c, var(--nha-line)) 44%, var(--nha-line));
+}
+
+.dark .nha-tint-card {
+  background-color: color-mix(in srgb, var(--c, var(--nha-brand)) 18%, var(--nha-paper));
 }
 
 .dark .nha-tint-text {
-  color: color-mix(in oklab, var(--c, var(--nha-brand)) 54%, white);
+  color: color-mix(in oklab, var(--c, var(--nha-brand)) 74%, white);
 }
 
 .dark .nha-tint-chip {
-  background-color: color-mix(in srgb, var(--c, var(--nha-brand)) 20%, var(--nha-paper));
-  border-color: color-mix(in oklab, var(--c, var(--nha-brand)) 46%, var(--nha-line));
-  color: color-mix(in oklab, var(--c, var(--nha-brand)) 54%, white);
+  background-color: color-mix(in srgb, var(--c, var(--nha-brand)) 24%, var(--nha-paper));
+  color: color-mix(in oklab, var(--c, var(--nha-brand)) 76%, white);
 }
 
 /* Right-side slide-in navigation drawer */

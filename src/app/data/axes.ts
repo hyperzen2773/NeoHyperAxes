@@ -1,6 +1,6 @@
-import {AxisChapter, AxisDef, AxisId} from './models';
+import {AxisDef, AxisGroup, AxisId} from './models';
 
-export const AXIS_CHAPTERS: readonly AxisChapter[] = [
+export const AXIS_GROUPS: readonly AxisGroup[] = [
   'Governance',
   'Economy',
   'Society',
@@ -32,11 +32,11 @@ export const AXES: readonly AxisDef[] = [
     discipline: 'Constitutional Theory',
     name: 'Polity',
     poleA: {
-      term: 'Democratism',
+      term: 'Democracy',
       summary: 'Vests collective decision-making equally across the whole citizenry.',
     },
     poleB: {
-      term: 'Autocratism',
+      term: 'Autocracy',
       summary: 'Vests final decision-making in a singular, insulated executive office.',
     },
     scopeNote: 'Addresses the size and openness of the decision-making body.',
@@ -96,11 +96,11 @@ export const AXES: readonly AxisDef[] = [
     discipline: 'Macroeconomics',
     name: 'Allocation',
     poleA: {
-      term: 'Dirigism',
+      term: 'Dirigisme',
       summary: 'Directs production and resource flows through deliberate central planning.',
     },
     poleB: {
-      term: 'Marketism',
+      term: 'Free Markets',
       summary: 'Coordinates production and scarcity through decentralized price exchange.',
     },
     scopeNote: 'Addresses the coordination mechanism for resources, distinct from ownership.',
@@ -116,7 +116,7 @@ export const AXES: readonly AxisDef[] = [
       summary: 'Treats broad material parity as the baseline standard of economic sharing.',
     },
     poleB: {
-      term: 'Inegalitarianism',
+      term: 'Inequality',
       summary: 'Accepts steep, unredressed divergence in material outcomes as legitimate.',
     },
     scopeNote: 'Addresses how final material shares should relate across participants.',
@@ -128,7 +128,7 @@ export const AXES: readonly AxisDef[] = [
     discipline: 'Political Economy',
     name: 'Labor',
     poleA: {
-      term: 'Ludism',
+      term: 'Post-Work',
       summary: 'Treats non-labor, play, and minimal toil as the higher aim of civilization.',
     },
     poleB: {
@@ -148,7 +148,7 @@ export const AXES: readonly AxisDef[] = [
       summary: 'Dismantles fixed institutional ranks and enduring status hierarchies.',
     },
     poleB: {
-      term: 'Casteism',
+      term: 'Hierarchy',
       summary: 'Preserves sharply differentiated, durable social ranks across generations.',
     },
     scopeNote: 'Addresses the permanence and legitimacy of status ranking.',
@@ -176,7 +176,7 @@ export const AXES: readonly AxisDef[] = [
     discipline: 'International Relations',
     name: 'Territoriality',
     poleA: {
-      term: 'Autarkism',
+      term: 'Autarky',
       summary: 'Favors bounded, self-contained polities insulated from external integration.',
     },
     poleB: {
@@ -260,7 +260,7 @@ export const AXES: readonly AxisDef[] = [
       summary: 'Evaluates actions strictly by the net states of affairs they bring about.',
     },
     poleB: {
-      term: 'Deontologism',
+      term: 'Deontology',
       summary: 'Evaluates actions strictly by intrinsic duty or rule, regardless of outcome.',
     },
     scopeNote: 'Addresses which criterion decides right conduct.',
@@ -341,6 +341,6 @@ export const AXIS_MAP: Readonly<Record<AxisId, AxisDef>> = AXES.reduce(
 
 export const AXIS_ORDER: readonly AxisId[] = AXES.map((a) => a.id);
 
-export function getAxesByChapter(chapter: AxisChapter): readonly AxisDef[] {
-  return AXES.filter((a) => a.chapter === chapter);
+export function getAxesByGroup(group: AxisGroup): readonly AxisDef[] {
+  return AXES.filter((a) => a.chapter === group);
 }

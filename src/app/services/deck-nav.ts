@@ -8,6 +8,7 @@ export interface ActiveDeckSlide {
 export class DeckNavState {
   readonly slides = signal<readonly ActiveDeckSlide[]>([]);
   readonly activeIndex = signal(0);
+  readonly overlayOpen = signal(false);
 
   private ownerId: number | null = null;
   private onGoTo: ((index: number) => void) | null = null;
@@ -39,5 +40,9 @@ export class DeckNavState {
 
   goTo(index: number): void {
     this.onGoTo?.(index);
+  }
+
+  setOverlayOpen(isOpen: boolean): void {
+    this.overlayOpen.set(isOpen);
   }
 }

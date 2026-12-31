@@ -1,1008 +1,1643 @@
-import {ValueRule} from './models';
+import {ATOM_MAP} from './atoms';
+import {AxisGroup, AxisId, CategoryProjection, ValueCondition, ValueRule} from './models';
+import {buildNbvValues} from './nbv-data';
 
-/**
- * 120 Answer-Derived Value rules (6 per Axis across all 20 Axes).
- * Every Value triggers strictly from specific selected answers on individual
- * questions (never from aggregated axis scores).
- */
-export const VALUE_RULES: readonly ValueRule[] = [
-  // ── 01. Sovereignty (6) ─────────────────────────────────────────────────
+interface ValueSpec {
+  readonly id: string;
+  readonly name: string;
+  readonly chapter: AxisGroup;
+  readonly summary: string;
+  readonly atomIds: readonly string[];
+  readonly contexts?: readonly CategoryProjection[];
+}
+
+function buildValueRule(spec: ValueSpec): ValueRule {
+  const condByQuestion = new Map<string, string[]>();
+  const axisSet = new Set<AxisId>();
+
+  for (const atomId of spec.atomIds) {
+    const atom = ATOM_MAP[atomId];
+    if (!atom) {
+      throw new Error(`Unknown atomId "${atomId}" referenced by Value "${spec.id}".`);
+    }
+    for (const ref of atom.axisRefs) {
+      axisSet.add(ref);
+    }
+    for (const cond of atom.conditions) {
+      const existing = condByQuestion.get(cond.questionId);
+      if (existing) {
+        const intersected = existing.filter((opt) => cond.optionIds.includes(opt));
+        condByQuestion.set(cond.questionId, intersected);
+      } else {
+        condByQuestion.set(cond.questionId, [...cond.optionIds]);
+      }
+    }
+  }
+
+  const conditions: ValueCondition[] = [...condByQuestion.entries()].map(([questionId, optionIds]) => ({
+    questionId,
+    optionIds,
+  }));
+
+  const contexts: readonly CategoryProjection[] =
+    spec.contexts && spec.contexts.length > 0
+      ? spec.contexts
+      : [{category: spec.chapter}];
+
+  return {
+    id: spec.id,
+    name: spec.name,
+    chapter: spec.chapter,
+    summary: spec.summary,
+    atomIds: spec.atomIds,
+    conditions,
+    axisRefs: [...axisSet],
+    contexts,
+  };
+}
+
+const VALUE_SPECS: readonly ValueSpec[] = [
+  // ── Starter Single-Atom Core Stances (40) ───────────────────────────────
   {
     id: 'val-voluntarism',
     name: 'Voluntarism',
     chapter: 'Governance',
-    summary: 'Treats rightful authority as resting strictly on explicit, revocable consent rather than monopoly.',
-    conditions: [{questionId: 'sov-1', optionIds: ['a', 'b']}],
-    axisRefs: ['sovereignty'],
+    atomIds: ['atom-voluntarism'],
+    summary:
+      'A political conviction treating rightful authority as resting strictly on explicit, revocable consent rather than territorial coercion.',
   },
   {
-    id: 'val-sovereign-command',
-    name: 'Undivided Sovereignty',
+    id: 'val-unitarism',
+    name: 'Unitarism',
     chapter: 'Governance',
-    summary: 'Holds that lasting peace requires a final, indivisible source of legal command above subordinate bodies.',
-    conditions: [{questionId: 'sov-1', optionIds: ['d', 'e']}],
-    axisRefs: ['sovereignty'],
+    atomIds: ['atom-unitarism'],
+    summary:
+      'A constitutional stance holding that lasting civil peace demands one supreme, indivisible source of national legal command.',
   },
   {
-    id: 'val-polycentric-order',
-    name: 'Polycentric Jurisdiction',
+    id: 'val-direct-democratism',
+    name: 'Direct Democratism',
     chapter: 'Governance',
-    summary: 'Supports overlapping, non-monopolistic courts and federated coordination replacing a single territorial sovereign.',
-    conditions: [{questionId: 'sov-2', optionIds: ['a', 'f']}],
-    axisRefs: ['sovereignty'],
+    atomIds: ['atom-direct-democratism'],
+    summary:
+      'A civic stance entrusting collective policy directly to citizens, sortition panels, or strictly recallable delegates.',
   },
   {
-    id: 'val-minimal-arbitration',
-    name: 'Arbitral Night-Watch',
+    id: 'val-technocratism',
+    name: 'Technocratism',
     chapter: 'Governance',
-    summary: 'Limits public authority to neutral dispute resolution and essential shared infrastructure.',
-    conditions: [{questionId: 'sov-2', optionIds: ['c']}],
-    axisRefs: ['sovereignty'],
+    atomIds: ['atom-technocratism'],
+    summary:
+      'A governance orientation placing trust in vetted domain specialists or decisive executive authority over partisan cycles.',
   },
   {
-    id: 'val-remedial-secession',
-    name: 'Right of Exit',
+    id: 'val-jusnaturalism',
+    name: 'Jusnaturalism',
     chapter: 'Governance',
-    summary: 'Affirms that regions, towns, or neglected minorities possess a rightful path to peaceful exit.',
-    conditions: [{questionId: 'sov-3', optionIds: ['a', 'b']}],
-    axisRefs: ['sovereignty'],
-  },
-  {
-    id: 'val-emergency-restraint',
-    name: 'Anti-Exception Rule',
-    chapter: 'Governance',
-    summary: 'Refuses unchecked emergency suspensions of legality, demanding strict revocable limits in crisis.',
-    conditions: [{questionId: 'sov-5', optionIds: ['a', 'b']}],
-    axisRefs: ['sovereignty'],
-  },
-
-  // ── 02. Polity (6) ──────────────────────────────────────────────────────
-  {
-    id: 'val-direct-rule',
-    name: 'Direct Self-Rule',
-    chapter: 'Governance',
-    summary: 'Prefers voters or recallable delegates to decide policy directly instead of trusting independent trustees.',
-    conditions: [{questionId: 'pol-1', optionIds: ['a', 'b']}],
-    axisRefs: ['polity'],
-  },
-  {
-    id: 'val-demarchism',
-    name: 'Civic Sortition',
-    chapter: 'Governance',
-    summary: 'Supports rotating citizens chosen by lot to mirror the public without building a career political class.',
-    conditions: [{questionId: 'pol-1', optionIds: ['c']}],
-    axisRefs: ['polity'],
-  },
-  {
-    id: 'val-expert-rule',
-    name: 'Meritocratic Rule',
-    chapter: 'Governance',
-    summary: 'Places trust in vetted specialists or unified decisive leadership insulated from short-term electoral swings.',
-    conditions: [{questionId: 'pol-1', optionIds: ['e', 'f']}],
-    axisRefs: ['polity'],
-  },
-  {
-    id: 'val-deliberative-consensus',
-    name: 'Deliberative Assent',
-    chapter: 'Governance',
-    summary: 'Holds legitimacy to depend on open consensus or clear majoritarian agreement rather than mere efficiency.',
-    conditions: [{questionId: 'pol-2', optionIds: ['a', 'b']}],
-    axisRefs: ['polity'],
-  },
-  {
-    id: 'val-plural-opposition',
-    name: 'Constitutional Opposition',
-    chapter: 'Governance',
-    summary: 'Treats organized, protected political opposition as indispensable to legitimate public governance.',
-    conditions: [{questionId: 'pol-3', optionIds: ['a', 'b']}],
-    axisRefs: ['polity'],
-  },
-  {
-    id: 'val-office-rotation',
-    name: 'Anti-Oligarchic Rotation',
-    chapter: 'Governance',
-    summary: 'Favors strict rotation or citizen mandates over permanent, insulated bureaucratic officeholders.',
-    conditions: [{questionId: 'pol-5', optionIds: ['a', 'b']}],
-    axisRefs: ['polity'],
-  },
-
-  // ── 03. Jurisprudence (6) ───────────────────────────────────────────────
-  {
-    id: 'val-natural-law',
-    name: 'Natural Law',
-    chapter: 'Governance',
-    summary: 'Subordinates written statutes to prior moral order; an unjust enactment forfeits the title of true law.',
-    conditions: [{questionId: 'jur-1', optionIds: ['a']}],
-    axisRefs: ['jurisprudence'],
+    atomIds: ['atom-jusnaturalism'],
+    summary:
+      'A legal doctrine subordinating enacted decrees to prior moral order and lived custom so gravely unjust rules forfeit authority.',
+    contexts: [
+      {category: 'Governance'},
+      {
+        category: 'Ethics',
+        name: 'Moral Jusnaturalism',
+        summary:
+          'An ethical commitment grounding human obligations in objective natural justice that invalidates unjust positive commands.',
+      },
+    ],
   },
   {
     id: 'val-legal-positivism',
     name: 'Legal Positivism',
     chapter: 'Governance',
-    summary: 'Defines law by valid institutional enactment and enforcement, separate from moral approval.',
-    conditions: [{questionId: 'jur-1', optionIds: ['d', 'e']}],
-    axisRefs: ['jurisprudence'],
+    atomIds: ['atom-legal-positivism'],
+    summary:
+      'A jurisprudential stance defining valid law by institutional enactment and social recognition apart from personal moral approval.',
   },
   {
-    id: 'val-customary-equity',
-    name: 'Customary Equity',
+    id: 'val-restorative-penologism',
+    name: 'Restorative Penologism',
     chapter: 'Governance',
-    summary: 'Judges legal cases through lived precedent, fairness, and accumulated custom rather than rigid codes.',
-    conditions: [{questionId: 'jur-2', optionIds: ['a', 'b']}],
-    axisRefs: ['jurisprudence'],
+    atomIds: ['atom-restorative-penologism'],
+    summary:
+      'A penal commitment elevating victim-centered repair, dialogue, and reintegration above punitive incarceration.',
+    contexts: [
+      {category: 'Governance'},
+      {
+        category: 'Ethics',
+        name: 'Reconciliatory Ethicism',
+        summary:
+          'An interpersonal ethic prioritizing healing fractured ties and repairing concrete harm over inflicting retaliatory suffering.',
+      },
+    ],
   },
   {
-    id: 'val-strict-textualism',
-    name: 'Statutory Formalism',
+    id: 'val-retributive-penologism',
+    name: 'Retributive Penologism',
     chapter: 'Governance',
-    summary: 'Requires courts to apply enacted text strictly without substituting judicial moral judgment.',
-    conditions: [{questionId: 'jur-2', optionIds: ['c', 'd']}],
-    axisRefs: ['jurisprudence'],
+    atomIds: ['atom-retributive-penologism'],
+    summary:
+      'A justice thesis maintaining that willful harm demands proportionate public censure and desert to honor victim dignity.',
   },
   {
-    id: 'val-prepolitical-rights',
-    name: 'Inherent Rights',
-    chapter: 'Governance',
-    summary: 'Treats fundamental rights as morally prior to any charter or state rather than statutory grants.',
-    conditions: [{questionId: 'jur-3', optionIds: ['a', 'b']}],
-    axisRefs: ['jurisprudence'],
-  },
-  {
-    id: 'val-conscientious-dissent',
-    name: 'Higher-Law Dissent',
-    chapter: 'Governance',
-    summary: 'Affirms open civic disobedience as justified or obligatory when positive statutes violate higher justice.',
-    conditions: [{questionId: 'jur-4', optionIds: ['a', 'b']}],
-    axisRefs: ['jurisprudence'],
-  },
-
-  // ── 04. Penology (6) ────────────────────────────────────────────────────
-  {
-    id: 'val-restorative-justice',
-    name: 'Restorative Justice',
-    chapter: 'Governance',
-    summary: 'Favors mediation, repair, and reintegration over punitive detention.',
-    conditions: [{questionId: 'pen-1', optionIds: ['a', 'b']}],
-    axisRefs: ['penology'],
-  },
-  {
-    id: 'val-retributive-justice',
-    name: 'Retributive Justice',
-    chapter: 'Governance',
-    summary: 'Holds that wrongdoing demands proportionate public censure or moral repayment regardless of future gains.',
-    conditions: [{questionId: 'pen-1', optionIds: ['d', 'e']}],
-    axisRefs: ['penology'],
-  },
-  {
-    id: 'val-decarceration',
-    name: 'Decarceral Abolition',
-    chapter: 'Governance',
-    summary: 'Seeks to dismantle custodial prisons or restrict confinement strictly to clinical safety.',
-    conditions: [{questionId: 'pen-2', optionIds: ['a', 'b']}],
-    axisRefs: ['penology'],
-  },
-  {
-    id: 'val-civic-forgiveness',
-    name: 'Reconciliatory Grace',
-    chapter: 'Governance',
-    summary: 'Elevates victim-led repair and genuine reintegration above enduring public stigma.',
-    conditions: [{questionId: 'pen-3', optionIds: ['a', 'b']}],
-    axisRefs: ['penology'],
-  },
-  {
-    id: 'val-structural-etiology',
-    name: 'Structural Crime Lens',
-    chapter: 'Governance',
-    summary: 'Traces offending primarily to broken institutions and material deprivation rather than isolated guilt.',
-    conditions: [{questionId: 'pen-4', optionIds: ['a', 'b']}],
-    axisRefs: ['penology'],
-  },
-  {
-    id: 'val-judicial-mercy',
-    name: 'Clemency Ethos',
-    chapter: 'Governance',
-    summary: 'Treats mercy and contextual mitigation as essential virtues in sentencing.',
-    conditions: [{questionId: 'pen-5', optionIds: ['a', 'b']}],
-    axisRefs: ['penology'],
-  },
-
-  // ── 05. Property (6) ────────────────────────────────────────────────────
-  {
-    id: 'val-commons-ownership',
-    name: 'Commons Ownership',
+    id: 'val-communalism',
+    name: 'Communalism',
     chapter: 'Economy',
-    summary: 'Reserves productive land and tools for shared community control rather than exclusive private title.',
-    conditions: [{questionId: 'prp-1', optionIds: ['a', 'b']}],
-    axisRefs: ['property'],
+    atomIds: ['atom-communalism'],
+    summary:
+      'An economic principle reserving productive land, factories, and civic infrastructure for shared stewardship rather than private monopoly.',
   },
   {
-    id: 'val-absolute-property',
-    name: 'Private Dominion',
+    id: 'val-propertarianism',
+    name: 'Propertarianism',
     chapter: 'Economy',
-    summary: 'Grounds property directly in self-ownership with strong rights to hold, trade, and exclude.',
-    conditions: [{questionId: 'prp-1', optionIds: ['e']}],
-    axisRefs: ['property'],
+    atomIds: ['atom-propertarianism'],
+    summary:
+      'A property commitment grounding exclusive title to hold, invest, and freely exchange assets in individual right.',
   },
   {
-    id: 'val-georgist-land',
-    name: 'Common Land Trust',
+    id: 'val-planned-allocativism',
+    name: 'Planned Allocativism',
     chapter: 'Economy',
-    summary: 'Treats unimproved earth and natural sites as shared inheritance rather than speculative windfall.',
-    conditions: [{questionId: 'prp-2', optionIds: ['a', 'b']}],
-    axisRefs: ['property'],
+    atomIds: ['atom-planned-allocativism'],
+    summary:
+      'An allocative stance coordinating vital production directly by human need and price safeguards rather than speculative bidding.',
   },
   {
-    id: 'val-open-knowledge',
-    name: 'Open Knowledge Commons',
+    id: 'val-free-market-catallactism',
+    name: 'Free-Market Catallactism',
     chapter: 'Economy',
-    summary: 'Opposes monopolistic patents on ideas, treating discovery and culture as shared human commons.',
-    conditions: [{questionId: 'prp-3', optionIds: ['a', 'b']}],
-    axisRefs: ['property'],
+    atomIds: ['atom-free-market-catallactism'],
+    summary:
+      'An economic stance trusting open price signals as irreplaceable transmitters of dispersed scarcity knowledge.',
   },
   {
-    id: 'val-anti-dynastic-bequest',
-    name: 'Equal Start Inheritance',
+    id: 'val-distributive-egalitarianism',
+    name: 'Distributive Egalitarianism',
     chapter: 'Economy',
-    summary: 'Limits or returns concentrated estates to the public pool so birth does not lock in privilege.',
-    conditions: [{questionId: 'prp-4', optionIds: ['a', 'b']}],
-    axisRefs: ['property'],
+    atomIds: ['atom-distributive-egalitarianism'],
+    summary:
+      'A justice standard requiring material inequalities to elevate the least advantaged or narrow into equal standing.',
   },
   {
-    id: 'val-cooperative-enterprise',
-    name: 'Workplace Commons',
+    id: 'val-entitlement-proprietism',
+    name: 'Entitlement Proprietism',
     chapter: 'Economy',
-    summary: 'Favors worker-governed or broad stakeholder firms over pure shareholder control.',
-    conditions: [{questionId: 'prp-6', optionIds: ['a', 'b']}],
-    axisRefs: ['property'],
+    atomIds: ['atom-entitlement-proprietism'],
+    summary:
+      'A distributive conviction defending unequal wealth whenever acquired through honest effort and voluntary exchange.',
   },
-
-  // ── 06. Allocation (6) ──────────────────────────────────────────────────
   {
-    id: 'val-need-allocation',
-    name: 'Need-Based Allocation',
+    id: 'val-post-work-liberationism',
+    name: 'Post-Work Liberationism',
     chapter: 'Economy',
-    summary: 'Distrusts unchecked market prices for essentials and prioritizes coordinated distribution by need.',
-    conditions: [{questionId: 'alc-1', optionIds: ['a', 'b']}],
-    axisRefs: ['allocation'],
+    atomIds: ['atom-post-work-liberationism'],
+    summary:
+      'A liberation ethic aimed at shrinking compulsory wage labor so human life expands toward art, care, and inquiry.',
   },
   {
-    id: 'val-price-discovery',
-    name: 'Price Discovery',
+    id: 'val-productivism',
+    name: 'Productivism',
     chapter: 'Economy',
-    summary: 'Treats decentralized prices as irreplaceable carriers of real-time scarcity information.',
-    conditions: [{questionId: 'alc-1', optionIds: ['d', 'e']}],
-    axisRefs: ['allocation'],
+    atomIds: ['atom-productivism'],
+    summary:
+      'A vocational ethic viewing disciplined effort and productive creation as central arenas of adult character and contribution.',
   },
   {
-    id: 'val-strategic-planning',
-    name: 'Industrial Direction',
-    chapter: 'Economy',
-    summary: 'Employs deliberate public coordination or indicative planning to guide long-horizon investment.',
-    conditions: [{questionId: 'alc-2', optionIds: ['a', 'b']}],
-    axisRefs: ['allocation'],
-  },
-  {
-    id: 'val-epistemic-catallaxy',
-    name: 'Hayekian Skepticism',
-    chapter: 'Economy',
-    summary: 'Holds that central planners cannot replicate dispersed tacit knowledge across society.',
-    conditions: [{questionId: 'alc-2', optionIds: ['c', 'd']}],
-    axisRefs: ['allocation'],
-  },
-  {
-    id: 'val-nonrival-cooperation',
-    name: 'Non-Rival Coordination',
-    chapter: 'Economy',
-    summary: 'Prefers cooperative resource sharing over antagonistic market rivalry for core needs.',
-    conditions: [{questionId: 'alc-3', optionIds: ['a', 'b']}],
-    axisRefs: ['allocation'],
-  },
-  {
-    id: 'val-free-money',
-    name: 'Monetary Pluralism',
-    chapter: 'Economy',
-    summary: 'Supports rule-bound neutral money or competitive free-banking currencies over discretionary credit.',
-    conditions: [{questionId: 'alc-4', optionIds: ['c', 'd']}],
-    axisRefs: ['allocation'],
-  },
-
-  // ── 07. Distribution (6) ────────────────────────────────────────────────
-  {
-    id: 'val-material-parity',
-    name: 'Material Parity',
-    chapter: 'Economy',
-    summary: 'Accepts inequality only when it clearly lifts the worst off—or seeks near-equal outcomes directly.',
-    conditions: [{questionId: 'dst-1', optionIds: ['a', 'b']}],
-    axisRefs: ['distribution'],
-  },
-  {
-    id: 'val-procedural-entitlement',
-    name: 'Nozickian Entitlement',
-    chapter: 'Economy',
-    summary: 'Rejects patterned redistribution whenever holdings stem from voluntary transfer and fair acquisition.',
-    conditions: [{questionId: 'dst-1', optionIds: ['d', 'e']}],
-    axisRefs: ['distribution'],
-  },
-  {
-    id: 'val-sufficiency-floor',
-    name: 'Universal Dignity Floor',
-    chapter: 'Economy',
-    summary: 'Holds that society’s collective abundance should guarantee everyone a secure material baseline.',
-    conditions: [{questionId: 'dst-2', optionIds: ['a', 'b']}],
-    axisRefs: ['distribution'],
-  },
-  {
-    id: 'val-universal-welfare',
-    name: 'Decommodified Welfare',
-    chapter: 'Economy',
-    summary: 'Supports unconditional universal provision or deep leveling to free citizens from precarity.',
-    conditions: [{questionId: 'dst-3', optionIds: ['a', 'b']}],
-    axisRefs: ['distribution'],
-  },
-  {
-    id: 'val-luxury-restraint',
-    name: 'Sumptuary Equity',
-    chapter: 'Economy',
-    summary: 'Places basic adequacy above private opulence through luxury limits or progressive taxation.',
-    conditions: [{questionId: 'dst-4', optionIds: ['a', 'b']}],
-    axisRefs: ['distribution'],
-  },
-  {
-    id: 'val-luck-egalitarianism',
-    name: 'Luck Egalitarianism',
-    chapter: 'Economy',
-    summary: 'Questions raw merit claims because talent, health, and starting circumstances are largely unchosen.',
-    conditions: [{questionId: 'dst-5', optionIds: ['a']}],
-    axisRefs: ['distribution'],
-  },
-
-  // ── 08. Labor (6) ───────────────────────────────────────────────────────
-  {
-    id: 'val-post-work',
-    name: 'Leisure Ethos',
-    chapter: 'Economy',
-    summary: 'Views reducing compulsory labor as a goal so life centers on rest, art, and contemplation.',
-    conditions: [{questionId: 'lab-1', optionIds: ['a', 'b']}],
-    axisRefs: ['labor'],
-  },
-  {
-    id: 'val-work-virtue',
-    name: 'Strenuous Work Ethic',
-    chapter: 'Economy',
-    summary: 'Frames disciplined labor as the main path to personal mastery, character, and civic contribution.',
-    conditions: [{questionId: 'lab-1', optionIds: ['d', 'e']}],
-    axisRefs: ['labor'],
-  },
-  {
-    id: 'val-automation-dividend',
-    name: 'Automation Time Dividend',
-    chapter: 'Economy',
-    summary: 'Directs machine productivity toward shorter workweeks and human emancipation from drudgery.',
-    conditions: [{questionId: 'lab-2', optionIds: ['a', 'b']}],
-    axisRefs: ['labor'],
-  },
-  {
-    id: 'val-telic-leisure',
-    name: 'Contemplative Leisure',
-    chapter: 'Economy',
-    summary: 'Treats unhurried leisure as an end in itself rather than mere recovery for tomorrow’s shift.',
-    conditions: [{questionId: 'lab-3', optionIds: ['a']}],
-    axisRefs: ['labor'],
-  },
-  {
-    id: 'val-unconditional-worth',
-    name: 'Post-Employment Worth',
-    chapter: 'Economy',
-    summary: 'Separates human dignity and basic livelihood from formal wage employment.',
-    conditions: [{questionId: 'lab-4', optionIds: ['a']}],
-    axisRefs: ['labor'],
-  },
-  {
-    id: 'val-ludic-craft',
-    name: 'Artisanal Joy',
-    chapter: 'Economy',
-    summary: 'Values unalienated, playful, and autonomous making over standardized industrial throughput.',
-    conditions: [{questionId: 'lab-6', optionIds: ['a', 'b']}],
-    axisRefs: ['labor'],
-  },
-
-  // ── 09. Stratification (6) ──────────────────────────────────────────────
-  {
-    id: 'val-flat-standing',
-    name: 'Flat Egalitarianism',
+    id: 'val-horizontalism',
+    name: 'Horizontalism',
     chapter: 'Society',
-    summary: 'Opposes enduring social rank and limits coordination roles to rotating, non-prestigious duties.',
-    conditions: [{questionId: 'str-1', optionIds: ['a', 'b']}],
-    axisRefs: ['stratification'],
+    atomIds: ['atom-horizontalism'],
+    summary:
+      'An egalitarian social posture rejecting permanent prestige ladders in favor of equal standing and rotating coordination.',
   },
   {
-    id: 'val-organic-hierarchy',
-    name: 'Ordered Station',
+    id: 'val-hierarchism',
+    name: 'Hierarchism',
     chapter: 'Society',
-    summary: 'Affirms differentiated social ranks and durable strata as stabilizing foundations of civic order.',
-    conditions: [{questionId: 'str-1', optionIds: ['d', 'e']}],
-    axisRefs: ['stratification'],
+    atomIds: ['atom-hierarchism'],
+    summary:
+      'A traditional order stance affirming durable social stations and defined duties as stabilizing pillars of community.',
   },
   {
-    id: 'val-earned-esteem',
-    name: 'Merit-Only Esteem',
+    id: 'val-individualism',
+    name: 'Individualism',
     chapter: 'Society',
-    summary: 'Rejects hereditary prestige while recognizing informal or domain-specific excellence.',
-    conditions: [{questionId: 'str-2', optionIds: ['b', 'c']}],
-    axisRefs: ['stratification'],
+    atomIds: ['atom-individualism'],
+    summary:
+      'An individualistic conviction affirming each autonomous person as the primary unit of moral agency and voluntary association.',
   },
   {
-    id: 'val-anti-deference',
-    name: 'Egalitarian Address',
+    id: 'val-organic-holism',
+    name: 'Organic Holism',
     chapter: 'Society',
-    summary: 'Withholds ceremonial deference to titles, granting respect solely to functional competence.',
-    conditions: [{questionId: 'str-3', optionIds: ['a', 'b']}],
-    axisRefs: ['stratification'],
+    atomIds: ['atom-organic-holism'],
+    summary:
+      'A relational orientation rooting human identity and obligation deeply inside inherited kinship, language, and shared belonging.',
   },
   {
-    id: 'val-level-mobility',
-    name: 'Structural Leveling',
+    id: 'val-territorial-localism',
+    name: 'Territorial Localism',
     chapter: 'Society',
-    summary: 'Seeks to flatten steep status ladders rather than merely letting a few individuals climb them.',
-    conditions: [{questionId: 'str-4', optionIds: ['a']}],
-    axisRefs: ['stratification'],
+    atomIds: ['atom-territorial-localism'],
+    summary:
+      'A civic-boundary stance holding clear borders essential for mutual aid, democratic trust, and local self-determination.',
   },
   {
-    id: 'val-anti-elitism',
-    name: 'Accountable Stewardship',
+    id: 'val-cosmopolitanism',
+    name: 'Cosmopolitanism',
     chapter: 'Society',
-    summary: 'Rejects permanent ruling elites in favor of egalitarian dispersion or strictly recallable stewards.',
-    conditions: [{questionId: 'str-5', optionIds: ['a', 'b']}],
-    axisRefs: ['stratification'],
+    atomIds: ['atom-cosmopolitanism'],
+    summary:
+      'A planetary stance questioning rigid national boundaries in favor of shared human standing and free movement.',
   },
-
-  // ── 10. Collectivity (6) ────────────────────────────────────────────────
   {
-    id: 'val-radical-individualism',
-    name: 'Individual Sovereignty',
+    id: 'val-traditionalism',
+    name: 'Traditionalism',
     chapter: 'Society',
-    summary: 'Treats each autonomous person—not inherited groups—as the sole fundamental unit of moral standing.',
-    conditions: [{questionId: 'col-1', optionIds: ['a']}],
-    axisRefs: ['collectivity'],
+    atomIds: ['atom-traditionalism'],
+    summary:
+      'A generational posture respecting tested customs as hard-won wisdom that anchors social continuity.',
   },
   {
-    id: 'val-organic-community',
-    name: 'Organic Belonging',
+    id: 'val-futurism',
+    name: 'Futurism',
     chapter: 'Society',
-    summary: 'Sees identity and duty as rooted in kinship, language, and the continuity of a wider community.',
-    conditions: [{questionId: 'col-1', optionIds: ['d', 'e']}],
-    axisRefs: ['collectivity'],
+    atomIds: ['atom-futurism'],
+    summary:
+      'A forward-looking orientation treating obsolete precedent as inertia to surpass in shaping new human possibilities.',
   },
   {
-    id: 'val-contractual-association',
-    name: 'Voluntary Association',
-    chapter: 'Society',
-    summary: 'Understands society as a voluntary pact of distinct agents rather than an overarching organism.',
-    conditions: [{questionId: 'col-2', optionIds: ['a', 'b']}],
-    axisRefs: ['collectivity'],
-  },
-  {
-    id: 'val-unchosen-duty',
-    name: 'Filial & Civic Duty',
-    chapter: 'Society',
-    summary: 'Recognizes moral obligations inherited from community membership prior to explicit personal consent.',
-    conditions: [{questionId: 'col-3', optionIds: ['c']}],
-    axisRefs: ['collectivity'],
-  },
-  {
-    id: 'val-elective-kinship',
-    name: 'Chosen Kinship',
-    chapter: 'Society',
-    summary: 'Prioritizes freely chosen personal bonds over rigid, obligatory household structures.',
-    conditions: [{questionId: 'col-5', optionIds: ['a']}],
-    axisRefs: ['collectivity'],
-  },
-  {
-    id: 'val-conscience-first',
-    name: 'Autonomy of Conscience',
-    chapter: 'Society',
-    summary: 'Places personal moral judgment above unquestioned loyalty to tribe, faction, or nation.',
-    conditions: [{questionId: 'col-6', optionIds: ['a', 'b']}],
-    axisRefs: ['collectivity'],
-  },
-
-  // ── 11. Territoriality (6) ──────────────────────────────────────────────
-  {
-    id: 'val-borderless-solidarity',
-    name: 'Open Cosmopolitanism',
-    chapter: 'Society',
-    summary: 'Questions rigid territorial borders and favors porous movement grounded in shared planetary standing.',
-    conditions: [{questionId: 'ter-1', optionIds: ['d']}],
-    axisRefs: ['territoriality'],
-  },
-  {
-    id: 'val-bounded-polity',
-    name: 'Territorial Self-Rule',
-    chapter: 'Society',
-    summary: 'Holds clear civic boundaries to be essential for democratic trust, mutual aid, and local autonomy.',
-    conditions: [{questionId: 'ter-1', optionIds: ['a', 'b']}],
-    axisRefs: ['territoriality'],
-  },
-  {
-    id: 'val-local-resilience',
-    name: 'Strategic Self-Reliance',
-    chapter: 'Society',
-    summary: 'Protects domestic productive capacity in food, energy, and essentials against global fragility.',
-    conditions: [{questionId: 'ter-2', optionIds: ['a', 'b']}],
-    axisRefs: ['territoriality'],
-  },
-  {
-    id: 'val-open-exchange',
-    name: 'Global Interdependence',
-    chapter: 'Society',
-    summary: 'Favors open cross-border exchange and mutual planetary interdependence over closed autarky.',
-    conditions: [{questionId: 'ter-3', optionIds: ['c']}],
-    axisRefs: ['territoriality'],
-  },
-  {
-    id: 'val-free-movement',
-    name: 'Freedom of Movement',
-    chapter: 'Society',
-    summary: 'Supports broad human mobility across borders rather than closed entry regimes.',
-    conditions: [{questionId: 'ter-5', optionIds: ['c']}],
-    axisRefs: ['territoriality'],
-  },
-  {
-    id: 'val-supranational-peace',
-    name: 'Planetary Federalism',
-    chapter: 'Society',
-    summary: 'Backs binding global coordination or world institutions to govern shared transnational risks.',
-    conditions: [{questionId: 'ter-6', optionIds: ['c']}],
-    axisRefs: ['territoriality'],
-  },
-
-  // ── 12. Temporality (6) ─────────────────────────────────────────────────
-  {
-    id: 'val-inherited-precedent',
-    name: 'Traditional Continuity',
-    chapter: 'Society',
-    summary: 'Treats long-standing custom as distilled wisdom that should anchor change rather than be swept aside.',
-    conditions: [{questionId: 'tmp-1', optionIds: ['a', 'b']}],
-    axisRefs: ['temporality'],
-  },
-  {
-    id: 'val-future-rupture',
-    name: 'Future Orientation',
-    chapter: 'Society',
-    summary: 'Sees legacy precedent as inertia to move past in order to build new social conditions.',
-    conditions: [{questionId: 'tmp-1', optionIds: ['d', 'e']}],
-    axisRefs: ['temporality'],
-  },
-  {
-    id: 'val-precautionary-reform',
-    name: 'Preservative Reform',
-    chapter: 'Society',
-    summary: 'Distrusts utopian leaps, preferring cautious step-by-step repair rooted in tested institutions.',
-    conditions: [{questionId: 'tmp-2', optionIds: ['a', 'b']}],
-    axisRefs: ['temporality'],
-  },
-  {
-    id: 'val-ancestral-stewardship',
-    name: 'Ancestral Fidelity',
-    chapter: 'Society',
-    summary: 'Honors the compact between past ancestors and future descendants as an active guide.',
-    conditions: [{questionId: 'tmp-3', optionIds: ['a']}],
-    axisRefs: ['temporality'],
-  },
-  {
-    id: 'val-bold-redesign',
-    name: 'Structural Renewal',
-    chapter: 'Society',
-    summary: 'Favors rebuilding failing systems from first principles rather than patching obsolete forms.',
-    conditions: [{questionId: 'tmp-5', optionIds: ['c']}],
-    axisRefs: ['temporality'],
-  },
-  {
-    id: 'val-longtermism',
-    name: 'Deep-Future Mandate',
-    chapter: 'Society',
-    summary: 'Gives heavy moral weight to far-future generations and civilizational horizons.',
-    conditions: [{questionId: 'tmp-6', optionIds: ['c']}],
-    axisRefs: ['temporality'],
-  },
-
-  // ── 13. Acculturation (6) ───────────────────────────────────────────────
-  {
-    id: 'val-cultural-pluralism',
+    id: 'val-cultural-particularism',
     name: 'Cultural Particularism',
     chapter: 'Ethics',
-    summary: 'Protects distinct, locally rooted cultural forms against top-down homogenization.',
-    conditions: [{questionId: 'acc-1', optionIds: ['a', 'b']}],
-    axisRefs: ['acculturation'],
+    atomIds: ['atom-cultural-particularism'],
+    summary:
+      'A cultural-autonomy ethic protecting distinctive local lifeways and customs against uniform global standardization.',
   },
   {
-    id: 'val-cultural-universalism',
+    id: 'val-ethical-universalism',
     name: 'Ethical Universalism',
     chapter: 'Ethics',
-    summary: 'Holds that core rational standards apply across cultures beyond local surface customs.',
-    conditions: [{questionId: 'acc-1', optionIds: ['d']}],
-    axisRefs: ['acculturation'],
+    atomIds: ['atom-ethical-universalism'],
+    summary:
+      'A universalist commitment holding that core rational standards of human dignity apply identically across every culture.',
   },
-  {
-    id: 'val-noninterference-pluralism',
-    name: 'Pluralist Tolerance',
-    chapter: 'Ethics',
-    summary: 'Exercises broad restraint toward differing lifeways rather than imposing uniform norms.',
-    conditions: [{questionId: 'acc-2', optionIds: ['a']}],
-    axisRefs: ['acculturation'],
-  },
-  {
-    id: 'val-reciprocal-dialogue',
-    name: 'Reciprocal Integration',
-    chapter: 'Ethics',
-    summary: 'Invites mutual cultural exchange alongside shared civic ground.',
-    conditions: [{questionId: 'acc-3', optionIds: ['b']}],
-    axisRefs: ['acculturation'],
-  },
-  {
-    id: 'val-universal-dignity',
-    name: 'Uniform Human Dignity',
-    chapter: 'Ethics',
-    summary: 'Insists that basic human dignity is identical everywhere regardless of cultural boundary.',
-    conditions: [{questionId: 'acc-4', optionIds: ['c']}],
-    axisRefs: ['acculturation'],
-  },
-  {
-    id: 'val-linguistic-heritage',
-    name: 'Linguistic Diversity',
-    chapter: 'Ethics',
-    summary: 'Values preserving local tongues and distinct cultural idioms alongside shared communication.',
-    conditions: [{questionId: 'acc-6', optionIds: ['a', 'b']}],
-    axisRefs: ['acculturation'],
-  },
-
-  // ── 14. Coercion (6) ────────────────────────────────────────────────────
   {
     id: 'val-pacifism',
-    name: 'Nonviolence',
+    name: 'Pacifism',
     chapter: 'Ethics',
-    summary: 'Rejects organized war outright or restricts force solely to immediate existential self-defense.',
-    conditions: [{questionId: 'coe-1', optionIds: ['a', 'b']}],
-    axisRefs: ['coercion'],
+    atomIds: ['atom-pacifism'],
+    summary:
+      'An anti-war commitment renouncing organized aggression or limiting force strictly to immediate existential defense.',
   },
   {
-    id: 'val-martial-deterrence',
-    name: 'Peace Through Strength',
+    id: 'val-martialism',
+    name: 'Martialism',
     chapter: 'Ethics',
-    summary: 'Treats disciplined defense readiness and credible deterrence as the realist bedrock of security.',
-    conditions: [{questionId: 'coe-2', optionIds: ['c', 'd']}],
-    axisRefs: ['coercion'],
+    atomIds: ['atom-martialism'],
+    summary:
+      'A security stance treating active military vitality and decisive force readiness as vital guarantees of order.',
   },
   {
-    id: 'val-disarmament',
-    name: 'Disarmament Advocacy',
-    chapter: 'Ethics',
-    summary: 'Works to scale down standing armies and replace militarized rivalry with civilian diplomacy.',
-    conditions: [{questionId: 'coe-3', optionIds: ['a']}],
-    axisRefs: ['coercion'],
-  },
-  {
-    id: 'val-disarmed-peace',
-    name: 'Positive Peace',
-    chapter: 'Ethics',
-    summary: 'Defines real peace through institution-building and mutual disarmament rather than armed standoff.',
-    conditions: [{questionId: 'coe-4', optionIds: ['a', 'b']}],
-    axisRefs: ['coercion'],
-  },
-  {
-    id: 'val-conscientious-objection',
-    name: 'Conscientious Objection',
-    chapter: 'Ethics',
-    summary: 'Defends the right to refuse compulsory military conscription on grounds of conscience.',
-    conditions: [{questionId: 'coe-5', optionIds: ['a']}],
-    axisRefs: ['coercion'],
-  },
-  {
-    id: 'val-no-first-use',
-    name: 'First-Strike Restraint',
-    chapter: 'Ethics',
-    summary: 'Rejects preventive warfare and first use of force absent an active, direct attack.',
-    conditions: [{questionId: 'coe-6', optionIds: ['a']}],
-    axisRefs: ['coercion'],
-  },
-
-  // ── 15. Normativity (6) ─────────────────────────────────────────────────
-  {
-    id: 'val-moral-antirealism',
+    id: 'val-moral-constructivism',
     name: 'Moral Constructivism',
     chapter: 'Ethics',
-    summary: 'Sees moral norms as human-built conventions or attitudes rather than mind-independent cosmic facts.',
-    conditions: [{questionId: 'nrm-1', optionIds: ['a', 'b']}],
-    axisRefs: ['normativity'],
+    atomIds: ['atom-moral-constructivism'],
+    summary:
+      'A metaethical position viewing moral norms as human-built agreements or evaluative attitudes rather than cosmic facts.',
   },
   {
     id: 'val-moral-realism',
     name: 'Moral Realism',
     chapter: 'Ethics',
-    summary: 'Affirms genuine objective moral truths discoverable by reason or inscribed in reality.',
-    conditions: [{questionId: 'nrm-1', optionIds: ['d', 'e']}],
-    axisRefs: ['normativity'],
+    atomIds: ['atom-moral-realism'],
+    summary:
+      'A realist ethics affirming genuine mind-independent moral truths accessible through disciplined human reason.',
   },
-  {
-    id: 'val-moral-pluralism',
-    name: 'Value Pluralism',
-    chapter: 'Ethics',
-    summary: 'Recognizes that honest moral disagreements may reflect irreducibly distinct, competing goods.',
-    conditions: [{questionId: 'nrm-3', optionIds: ['b']}],
-    axisRefs: ['normativity'],
-  },
-  {
-    id: 'val-moral-cognition',
-    name: 'Truth-Apt Morality',
-    chapter: 'Ethics',
-    summary: 'Holds that ethical disputes can be genuinely true or false rather than mere clashes of preference.',
-    conditions: [{questionId: 'nrm-3', optionIds: ['c']}],
-    axisRefs: ['normativity'],
-  },
-  {
-    id: 'val-reflective-conscience',
-    name: 'Reflective Conscience',
-    chapter: 'Ethics',
-    summary: 'Grounds moral insight in disciplined rational examination or intuitive recognition of good.',
-    conditions: [{questionId: 'nrm-5', optionIds: ['b', 'c']}],
-    axisRefs: ['normativity'],
-  },
-  {
-    id: 'val-intrinsic-good',
-    name: 'Mind-Independent Good',
-    chapter: 'Ethics',
-    summary: 'Maintains that goodness holds real objective weight even independent of current desires.',
-    conditions: [{questionId: 'nrm-6', optionIds: ['c']}],
-    axisRefs: ['normativity'],
-  },
-
-  // ── 16. Axiology (6) ────────────────────────────────────────────────────
   {
     id: 'val-consequentialism',
-    name: 'Outcome Consequentialism',
+    name: 'Consequentialism',
     chapter: 'Ethics',
-    summary: 'Evaluates actions and rules chiefly by their net impact on lived welfare and suffering.',
-    conditions: [{questionId: 'axl-1', optionIds: ['a', 'b']}],
-    axisRefs: ['axiology'],
+    atomIds: ['atom-consequentialism'],
+    summary:
+      'An outcome-centered ethics judging choices strictly by their net effect on lived flourishing and suffering.',
   },
   {
-    id: 'val-deontology',
-    name: 'Duty-First Ethics',
+    id: 'val-deontologism',
+    name: 'Deontologism',
     chapter: 'Ethics',
-    summary: 'Judges justice by universal duties and moral rightness rather than net calculated outcomes.',
-    conditions: [{questionId: 'axl-1', optionIds: ['d', 'e']}],
-    axisRefs: ['axiology'],
+    atomIds: ['atom-deontologism'],
+    summary:
+      'A duty-first ethics forbidding the instrumental misuse of rational persons regardless of aggregate calculations.',
   },
-  {
-    id: 'val-categorical-candor',
-    name: 'Categorical Truthfulness',
-    chapter: 'Ethics',
-    summary: 'Treats honesty as a binding duty not lightly bent for short-term tactical convenience.',
-    conditions: [{questionId: 'axl-2', optionIds: ['c']}],
-    axisRefs: ['axiology'],
-  },
-  {
-    id: 'val-fidelity-of-promise',
-    name: 'Binding Promise',
-    chapter: 'Ethics',
-    summary: 'Holds given commitments as serious moral obligations rather than disposable calculations.',
-    conditions: [{questionId: 'axl-3', optionIds: ['b', 'c']}],
-    axisRefs: ['axiology'],
-  },
-  {
-    id: 'val-person-inviolability',
-    name: 'Inviolable Personhood',
-    chapter: 'Ethics',
-    summary: 'Forbids sacrificing unconsenting individuals merely to maximize aggregate totals.',
-    conditions: [{questionId: 'axl-4', optionIds: ['b', 'c']}],
-    axisRefs: ['axiology'],
-  },
-  {
-    id: 'val-pragmatic-mercy',
-    name: 'Pragmatic Candor',
-    chapter: 'Ethics',
-    summary: 'Allows rules to bend when strict rigidity would cause avoidable severe harm.',
-    conditions: [{questionId: 'axl-2', optionIds: ['a', 'b']}],
-    axisRefs: ['axiology'],
-  },
-
-  // ── 17. Epistemology (6) ────────────────────────────────────────────────
   {
     id: 'val-fallibilism',
     name: 'Fallibilism',
     chapter: 'Philosophy',
-    summary: 'Treats every knowledge claim as provisional and open to correction or refutation.',
-    conditions: [{questionId: 'epi-1', optionIds: ['a']}],
-    axisRefs: ['epistemology'],
+    atomIds: ['atom-fallibilism'],
+    summary:
+      'An epistemic discipline holding every belief claim permanently open to testing, revision, and rational refutation.',
   },
   {
     id: 'val-foundationalism',
-    name: 'Rational Foundationalism',
+    name: 'Foundationalism',
     chapter: 'Philosophy',
-    summary: 'Anchors knowledge in self-evident rational or axiomatic bedrock rather than endless circularity.',
-    conditions: [{questionId: 'epi-1', optionIds: ['d', 'e']}],
-    axisRefs: ['epistemology'],
+    atomIds: ['atom-foundationalism'],
+    summary:
+      'A rationalist theory anchoring reliable knowledge on self-evident first principles and deductive clarity.',
   },
-  {
-    id: 'val-methodic-skepticism',
-    name: 'Methodic Doubt',
-    chapter: 'Philosophy',
-    summary: 'Uses disciplined skepticism and suspension of dogma to strip away unexamined assumptions.',
-    conditions: [{questionId: 'epi-2', optionIds: ['a', 'b']}],
-    axisRefs: ['epistemology'],
-  },
-  {
-    id: 'val-bayesian-empiricism',
-    name: 'Probabilistic Updating',
-    chapter: 'Philosophy',
-    summary: 'Treats evidence as graded degrees of confidence refined continuously against new data.',
-    conditions: [{questionId: 'epi-4', optionIds: ['b']}],
-    axisRefs: ['epistemology'],
-  },
-  {
-    id: 'val-pragmatic-postulate',
-    name: 'Revisible Postulates',
-    chapter: 'Philosophy',
-    summary: 'Views foundational axioms as working conventions or pragmatic tools rather than sacred dogma.',
-    conditions: [{questionId: 'epi-5', optionIds: ['a', 'b']}],
-    axisRefs: ['epistemology'],
-  },
-  {
-    id: 'val-error-correction',
-    name: 'Self-Correcting Inquiry',
-    chapter: 'Philosophy',
-    summary: 'Emphasizes institutionalized error-correction and feedback loops as the engine of reliable knowledge.',
-    conditions: [{questionId: 'epi-6', optionIds: ['a', 'b']}],
-    axisRefs: ['epistemology'],
-  },
-
-  // ── 18. Metaphysics (6) ─────────────────────────────────────────────────
   {
     id: 'val-physicalism',
     name: 'Physicalism',
     chapter: 'Philosophy',
-    summary: 'Explains consciousness as physical brain computation or emergent wholly from matter.',
-    conditions: [{questionId: 'met-1', optionIds: ['a', 'b']}],
-    axisRefs: ['metaphysics'],
+    atomIds: ['atom-physicalism'],
+    summary:
+      'A material ontology explaining consciousness and agency as emergent processes wholly rooted in physical reality.',
   },
   {
-    id: 'val-analytic-idealism',
-    name: 'Mind-First Idealism',
+    id: 'val-idealism',
+    name: 'Idealism',
     chapter: 'Philosophy',
-    summary: 'Takes experiential mind or intelligible consciousness as ontologically primary over dead matter.',
-    conditions: [{questionId: 'met-1', optionIds: ['d', 'e']}],
-    axisRefs: ['metaphysics'],
+    atomIds: ['atom-idealism'],
+    summary:
+      'A metaphysical stance taking conscious mind or intelligible form as ontologically fundamental over inert matter.',
   },
-  {
-    id: 'val-dual-aspect',
-    name: 'Dual-Aspect Balance',
-    chapter: 'Philosophy',
-    summary: 'Sees subjective experience and physical structure as inseparable, complementary facets of reality.',
-    conditions: [{questionId: 'met-1', optionIds: ['c']}],
-    axisRefs: ['metaphysics'],
-  },
-  {
-    id: 'val-mathematical-platonism',
-    name: 'Mathematical Realism',
-    chapter: 'Philosophy',
-    summary: 'Holds mathematical and logical structures to reflect real, objective order rather than mere symbols.',
-    conditions: [{questionId: 'met-3', optionIds: ['b', 'c']}],
-    axisRefs: ['metaphysics'],
-  },
-  {
-    id: 'val-material-finitude',
-    name: 'Secular Naturalism',
-    chapter: 'Philosophy',
-    summary: 'Views consciousness and meaning as emergent properties within natural physical existence.',
-    conditions: [{questionId: 'met-4', optionIds: ['a']}],
-    axisRefs: ['metaphysics'],
-  },
-  {
-    id: 'val-intelligible-cosmos',
-    name: 'Intrinsic Intelligibility',
-    chapter: 'Philosophy',
-    summary: 'Sees cosmos and mind as sharing an intrinsic rational order beyond blind coincidence.',
-    conditions: [{questionId: 'met-5', optionIds: ['c']}],
-    axisRefs: ['metaphysics'],
-  },
-
-  // ── 19. Biosphere (6) ───────────────────────────────────────────────────
   {
     id: 'val-ecocentrism',
     name: 'Ecocentrism',
     chapter: 'Philosophy',
-    summary: 'Recognizes intrinsic standing in living ecosystems independently of human utility.',
-    conditions: [{questionId: 'bio-1', optionIds: ['a', 'b']}],
-    axisRefs: ['biosphere'],
+    atomIds: ['atom-ecocentrism'],
+    summary:
+      'An ecological conviction granting living ecosystems intrinsic moral standing independent of human exploitation.',
   },
   {
-    id: 'val-human-primacy',
-    name: 'Anthropocentric Stewardship',
+    id: 'val-anthropocentrism',
+    name: 'Anthropocentrism',
     chapter: 'Philosophy',
-    summary: 'Prioritizes human flourishing and material abundance while managing the biosphere prudently.',
-    conditions: [{questionId: 'bio-1', optionIds: ['d', 'e']}],
-    axisRefs: ['biosphere'],
+    atomIds: ['atom-anthropocentrism'],
+    summary:
+      'A human-centered ontology treating natural endowments as materials for deliberate cultivation toward conscious flourishing.',
   },
-  {
-    id: 'val-wilderness-sanctuary',
-    name: 'Inviolate Wilderness',
-    chapter: 'Philosophy',
-    summary: 'Defends wild habitats as zones that should remain untouched by industrial extraction.',
-    conditions: [{questionId: 'bio-2', optionIds: ['a', 'b']}],
-    axisRefs: ['biosphere'],
-  },
-  {
-    id: 'val-sentience-ethics',
-    name: 'Animal Moral Standing',
-    chapter: 'Philosophy',
-    summary: 'Includes non-human sentient creatures within serious moral consideration.',
-    conditions: [{questionId: 'bio-4', optionIds: ['a', 'b']}],
-    axisRefs: ['biosphere'],
-  },
-  {
-    id: 'val-steady-state-ecology',
-    name: 'Steady-State Restraint',
-    chapter: 'Philosophy',
-    summary: 'Favors ecological downscaling or steady-state balance over infinite material throughput.',
-    conditions: [{questionId: 'bio-5', optionIds: ['a', 'b']}],
-    axisRefs: ['biosphere'],
-  },
-  {
-    id: 'val-abundant-development',
-    name: 'Ecomodern Abundance',
-    chapter: 'Philosophy',
-    summary: 'Trusts technological innovation and clean energy growth to solve scarcity without degrowth.',
-    conditions: [{questionId: 'bio-5', optionIds: ['c']}],
-    axisRefs: ['biosphere'],
-  },
-
-  // ── 20. Embodiment (6) ──────────────────────────────────────────────────
   {
     id: 'val-bioconservatism',
-    name: 'Biological Finitude',
+    name: 'Bioconservatism',
     chapter: 'Philosophy',
-    summary: 'Values inherited human embodiment and treats radical biological engineering with deep caution.',
-    conditions: [{questionId: 'emb-1', optionIds: ['a', 'b']}],
-    axisRefs: ['embodiment'],
+    atomIds: ['atom-bioconservatism'],
+    summary:
+      'An anthropological commitment protecting evolved human biology and confining medicine strictly to healing.',
   },
   {
     id: 'val-transhumanism',
-    name: 'Human Enhancement',
+    name: 'Transhumanism',
     chapter: 'Philosophy',
-    summary: 'Sees evolved human biology as an early baseline that technology may deliberately expand or surpass.',
-    conditions: [{questionId: 'emb-1', optionIds: ['d']}],
-    axisRefs: ['embodiment'],
+    atomIds: ['atom-transhumanism'],
+    summary:
+      'A post-biological orientation viewing evolved human limits as starting thresholds to expand deliberately through science.',
+  },
+
+  // ── Intra-Axis & Focused Mechanism Particles (15) ───────────────────────
+  {
+    id: 'val-polycentric-anarchism',
+    name: 'Polycentric Anarchism',
+    chapter: 'Governance',
+    atomIds: ['atom-voluntarism', 'atom-anarchism'],
+    summary:
+      'A stateless legal model combining revocable consent with overlapping non-monopoly courts and mutual arbitration societies.',
   },
   {
-    id: 'val-longevity-engineering',
-    name: 'Anti-Aging Extension',
-    chapter: 'Philosophy',
-    summary: 'Treats biological aging as an engineering challenge worthy of direct medical intervention.',
-    conditions: [{questionId: 'emb-2', optionIds: ['c']}],
-    axisRefs: ['embodiment'],
+    id: 'val-integral-absolutism',
+    name: 'Integral Absolutism',
+    chapter: 'Governance',
+    atomIds: ['atom-unitarism', 'atom-integral-statism'],
+    summary:
+      'A unified state doctrine vesting supreme indivisible command and superior public jurisdiction in one sovereign center.',
   },
   {
-    id: 'val-therapeutic-line',
-    name: 'Therapy–Enhancement Line',
-    chapter: 'Philosophy',
-    summary: 'Supports healing disease and restoring health while drawing a line against speculative enhancement.',
-    conditions: [{questionId: 'emb-3', optionIds: ['b']}],
-    axisRefs: ['embodiment'],
+    id: 'val-deliberative-consensusism',
+    name: 'Deliberative Consensusism',
+    chapter: 'Governance',
+    atomIds: ['atom-direct-democratism', 'atom-consensus-democratism'],
+    summary:
+      'A self-governing standard pairing direct citizen assemblies with inclusive consensus dialogue that refuses to silence minorities.',
   },
   {
-    id: 'val-morphological-freedom',
-    name: 'Morphological Freedom',
-    chapter: 'Philosophy',
-    summary: 'Affirms an individual’s right to modify or augment their own body through consenting technology.',
-    conditions: [{questionId: 'emb-5', optionIds: ['c']}],
-    axisRefs: ['embodiment'],
+    id: 'val-confederal-secessionism',
+    name: 'Confederal Secessionism',
+    chapter: 'Governance',
+    atomIds: ['atom-voluntarism', 'atom-secessionism'],
+    summary:
+      'A territorial-exit doctrine uniting revocable federation with a concrete right for mistreated or dissenting regions to leave peacefully.',
   },
   {
-    id: 'val-embodied-presence',
-    name: 'Embodied Grounding',
+    id: 'val-constitutional-positivism',
+    name: 'Constitutional Positivism',
+    chapter: 'Governance',
+    atomIds: ['atom-constitutionalism', 'atom-legal-positivism'],
+    summary:
+      'A legal-order principle uniting divided constitutional checks with clear statutory criteria of enacted validity.',
+  },
+  {
+    id: 'val-georgism',
+    name: 'Georgism',
+    chapter: 'Economy',
+    atomIds: ['atom-georgism'],
+    summary:
+      'A site-rent doctrine treating unimproved earth as a shared public inheritance rather than speculative private gain.',
+  },
+  {
+    id: 'val-open-access-commonism',
+    name: 'Open-Access Commonism',
+    chapter: 'Economy',
+    atomIds: ['atom-open-access-commonism'],
+    summary:
+      'An open-culture commitment dismantling patent and copyright monopolies so discovery remains shared human inheritance.',
+  },
+  {
+    id: 'val-civic-georgism',
+    name: 'Civic Georgism',
+    chapter: 'Economy',
+    atomIds: ['atom-social-proprietism', 'atom-georgism'],
+    summary:
+      'A land-duty synthesis tying lawful asset stewardship directly to returning unimproved earth rents to the public commons.',
+  },
+  {
+    id: 'val-democratic-welfarism',
+    name: 'Democratic Welfarism',
+    chapter: 'Economy',
+    atomIds: ['atom-distributive-egalitarianism', 'atom-universal-welfarism'],
+    summary:
+      'An egalitarian economic framework removing healthcare, education, and basic security from market exclusion through universal provision.',
+  },
+  {
+    id: 'val-voluntary-philanthropism',
+    name: 'Voluntary Philanthropism',
+    chapter: 'Economy',
+    atomIds: ['atom-entitlement-proprietism', 'atom-voluntary-fiscalism'],
+    summary:
+      'A strict private-transfer doctrine rejecting compulsory welfare redistribution in favor of voluntary aid and self-earned holdings.',
+  },
+  {
+    id: 'val-world-federalism',
+    name: 'World Federalism',
+    chapter: 'Society',
+    atomIds: ['atom-cosmopolitanism', 'atom-global-federalism'],
+    summary:
+      'A global institutional framework coupling borderless human solidarity with binding planetary courts and commons governance.',
+  },
+  {
+    id: 'val-borderless-mobilityism',
+    name: 'Borderless Mobilityism',
+    chapter: 'Society',
+    atomIds: ['atom-cosmopolitanism', 'atom-open-border-mobilityism'],
+    summary:
+      'A border-abolition ethic connecting equal planetary standing directly with unrestricted peaceful movement across regions.',
+  },
+  {
+    id: 'val-pacifist-disarmamentism',
+    name: 'Pacifist Disarmamentism',
+    chapter: 'Ethics',
+    atomIds: ['atom-pacifism', 'atom-antimilitarism'],
+    summary:
+      'An uncompromising peace stance dismantling standing armies and escalatory alliances in favor of civilian solidarity.',
+  },
+  {
+    id: 'val-steady-state-ecologism',
+    name: 'Steady-State Ecologism',
     chapter: 'Philosophy',
-    summary: 'Regards lived flesh-and-blood embodiment as essential to human meaning rather than disposable hardware.',
-    conditions: [{questionId: 'emb-6', optionIds: ['a', 'b']}],
-    axisRefs: ['embodiment'],
+    atomIds: ['atom-ecocentrism', 'atom-degrowthism'],
+    summary:
+      'An ecological sufficiency philosophy subordinating aggregate material throughput directly to carrying capacity and living habitats.',
+  },
+  {
+    id: 'val-ecological-autonomism',
+    name: 'Ecological Autonomism',
+    chapter: 'Philosophy',
+    atomIds: ['atom-ecological-stewardshipism', 'atom-morphological-autonomism'],
+    summary:
+      'An evolutionary humanism pairing thoughtful ecological balance with consenting personal biological and cognitive enhancement.',
+  },
+
+  // ── Emergent Cross-Axis Particle Values (65) ────────────────────────────
+  {
+    id: 'val-anarcho-pacifism',
+    name: 'Anarcho-Pacifism',
+    chapter: 'Governance',
+    atomIds: ['atom-voluntarism', 'atom-pacifism'],
+    summary:
+      'A nonviolent stateless synthesis rejecting both monopolized state command and organized warfare as intertwined engines of coercion.',
+    contexts: [
+      {category: 'Governance'},
+      {
+        category: 'Ethics',
+        name: 'Stateless Nonviolentism',
+        summary:
+          'An anti-coercion ethic forbidding both sovereign war-making and state compulsion in favor of peaceful voluntary cooperation.',
+      },
+    ],
+  },
+  {
+    id: 'val-geo-libertarianism',
+    name: 'Geo-Libertarianism',
+    chapter: 'Economy',
+    atomIds: ['atom-georgism', 'atom-propertarianism'],
+    summary:
+      'A property synthesis uniting full private title over earned labor and capital with shared public capture of natural location rent.',
+    contexts: [
+      {category: 'Economy'},
+      {
+        category: 'Philosophy',
+        name: 'Earth-Commons Proprietism',
+        summary:
+          'A natural-justice synthesis distinguishing human-made artifacts held privately from unimproved earth owed equally to everyone.',
+      },
+    ],
+  },
+  {
+    id: 'val-ecosocialism',
+    name: 'Ecosocialism',
+    chapter: 'Economy',
+    atomIds: ['atom-communalism', 'atom-ecocentrism'],
+    summary:
+      'A green-commons synthesis replacing private extraction with democratic social ownership bound strictly within ecological limits.',
+    contexts: [
+      {category: 'Economy'},
+      {
+        category: 'Philosophy',
+        name: 'Metabolic Communalism',
+        summary:
+          'An ecological cosmology harmonizing shared human productive life with the intrinsic resilience and worth of living ecosystems.',
+      },
+    ],
+  },
+  {
+    id: 'val-libertarian-communalism',
+    name: 'Libertarian Communalism',
+    chapter: 'Governance',
+    atomIds: ['atom-voluntarism', 'atom-communalism'],
+    summary:
+      'A decentralized socialism pairing free revocable confederation with collective neighborhood ownership of productive tools.',
+    contexts: [
+      {category: 'Governance'},
+      {
+        category: 'Economy',
+        name: 'Stateless Communalism',
+        summary:
+          'An anti-monopoly economic order coordinating shared commons horizontally without central state ownership or wage bosses.',
+      },
+    ],
+  },
+  {
+    id: 'val-anarcho-capitalism',
+    name: 'Anarcho-Capitalism',
+    chapter: 'Economy',
+    atomIds: ['atom-voluntarism', 'atom-propertarianism'],
+    summary:
+      'A market-anarchist doctrine fusing revocable non-state association with inviolable individual ownership and voluntary exchange.',
+    contexts: [
+      {category: 'Economy'},
+      {
+        category: 'Governance',
+        name: 'Polycentric Proprietism',
+        summary:
+          'A non-monopolistic governance doctrine anchoring competing dispute resolution strictly in private property title and consent.',
+      },
+    ],
+  },
+  {
+    id: 'val-civic-communitarianism',
+    name: 'Civic Communitarianism',
+    chapter: 'Society',
+    atomIds: ['atom-constitutionalism', 'atom-organic-holism'],
+    summary:
+      'A civic synthesis uniting constitutionally bounded power with shared community bonds, inherited duties, and common membership.',
+    contexts: [
+      {category: 'Society'},
+      {
+        category: 'Governance',
+        name: 'Communal Constitutionalism',
+        summary:
+          'A republican governance norm embedding divided institutional checks within living social solidarity and civic duty.',
+      },
+    ],
+  },
+  {
+    id: 'val-market-socialism',
+    name: 'Market Socialism',
+    chapter: 'Economy',
+    atomIds: ['atom-communalism', 'atom-free-market-catallactism'],
+    summary:
+      'A hybrid economic design pairing collective or worker ownership of productive assets with decentralized price signals.',
+    contexts: [
+      {category: 'Economy'},
+      {
+        category: 'Governance',
+        name: 'Market Cooperativism',
+        summary:
+          'An institutional arrangement dispersing enterprise control to workers while sparing civil society from central command pricing.',
+      },
+    ],
+  },
+  {
+    id: 'val-technocratic-planism',
+    name: 'Technocratic Planism',
+    chapter: 'Governance',
+    atomIds: ['atom-technocratism', 'atom-planned-allocativism'],
+    summary:
+      'An administrative synthesis coupling expert scientific governance with unified physical planning of essential infrastructure.',
+    contexts: [
+      {category: 'Governance'},
+      {
+        category: 'Economy',
+        name: 'Cybernetic Planism',
+        summary:
+          'A non-market coordination model replacing short-term speculative pricing with systematic long-horizon engineering allocation.',
+      },
+    ],
+  },
+  {
+    id: 'val-kantian-cosmopolitanism',
+    name: 'Kantian Cosmopolitanism',
+    chapter: 'Ethics',
+    atomIds: ['atom-deontologism', 'atom-cosmopolitanism'],
+    summary:
+      'A moral-political synthesis treating every person across borders as an inviolable end under universal hospitable law.',
+    contexts: [
+      {category: 'Ethics'},
+      {
+        category: 'Society',
+        name: 'Deontological Globalism',
+        summary:
+          'A borderless civic order grounding universal human hospitality directly in categorical respect for every rational agent.',
+      },
+    ],
+  },
+  {
+    id: 'val-patriotic-traditionalism',
+    name: 'Patriotic Traditionalism',
+    chapter: 'Society',
+    atomIds: ['atom-territorial-localism', 'atom-traditionalism'],
+    summary:
+      'A rooted-order doctrine binding clear national boundaries together with enduring ancestral custom and generational stewardship.',
+    contexts: [
+      {category: 'Society'},
+      {
+        category: 'Ethics',
+        name: 'Custodial Particularism',
+        summary:
+          'A protective cultural stance shielding inherited civic customs inside resilient self-governing borders.',
+      },
+    ],
+  },
+  {
+    id: 'val-bioregional-localism',
+    name: 'Bioregional Localism',
+    chapter: 'Philosophy',
+    atomIds: ['atom-ecocentrism', 'atom-territorial-localism'],
+    summary:
+      'An ecological territorialism fitting self-reliant human communities directly inside the carrying capacities of local watersheds.',
+    contexts: [
+      {category: 'Philosophy'},
+      {
+        category: 'Society',
+        name: 'Watershed Autarkism',
+        summary:
+          'A boundary doctrine aligning civic self-sufficiency tightly with soil health, local cycles, and living non-human neighbors.',
+      },
+    ],
+  },
+  {
+    id: 'val-hedonic-transhumanism',
+    name: 'Hedonic Transhumanism',
+    chapter: 'Philosophy',
+    atomIds: ['atom-transhumanism', 'atom-consequentialism'],
+    summary:
+      'A consequentialist futurism directing biological and cognitive engineering deliberately toward abolishing suffering and expanding welfare.',
+    contexts: [
+      {category: 'Philosophy'},
+      {
+        category: 'Ethics',
+        name: 'Post-Biological Utilitarianism',
+        summary:
+          'An engineering ethic treating the redesign of evolved pain and mortality as urgent duties to maximize conscious well-being.',
+      },
+    ],
+  },
+  {
+    id: 'val-automated-post-workism',
+    name: 'Automated Post-Workism',
+    chapter: 'Economy',
+    atomIds: ['atom-post-work-liberationism', 'atom-technocratism'],
+    summary:
+      'A post-scarcity model relying on coordinated technical administration and automation to liberate citizens from mandatory labor.',
+    contexts: [
+      {category: 'Economy'},
+      {
+        category: 'Governance',
+        name: 'Cybernetic Leisurism',
+        summary:
+          'An automated governance framework delegating routine coordination to experts so public life centers on free civic flourishing.',
+      },
+    ],
+  },
+  {
+    id: 'val-fallibilist-physicalism',
+    name: 'Fallibilist Physicalism',
+    chapter: 'Philosophy',
+    atomIds: ['atom-fallibilism', 'atom-physicalism'],
+    summary:
+      'A scientific worldview pairing provisional empirical revisionism with a unified naturalist account of mind and matter.',
+    contexts: [
+      {category: 'Philosophy'},
+      {
+        category: 'Ethics',
+        name: 'Scientific Humanism',
+        summary:
+          'A non-dogmatic inquiry posture grounding practical human ethics in revisable evidence within the natural world.',
+      },
+    ],
+  },
+  {
+    id: 'val-platonic-jusnaturalism',
+    name: 'Platonic Jusnaturalism',
+    chapter: 'Philosophy',
+    atomIds: ['atom-idealism', 'atom-jusnaturalism'],
+    summary:
+      'A metaphysical jurisprudence anchoring higher moral law directly in an intelligible cosmic order primary over raw matter.',
+    contexts: [
+      {category: 'Philosophy'},
+      {
+        category: 'Governance',
+        name: 'Logos Constitutionalism',
+        summary:
+          'A legal-first principle invalidating arbitrary statutes whenever they contradict eternal intelligible order.',
+      },
+    ],
+  },
+  {
+    id: 'val-penal-abolitionism',
+    name: 'Penal Abolitionism',
+    chapter: 'Governance',
+    atomIds: ['atom-restorative-penologism', 'atom-pacifism'],
+    summary:
+      'A comprehensive harm-refusal synthesis rejecting both state punishment inside borders and organized military force abroad.',
+    contexts: [
+      {category: 'Governance'},
+      {
+        category: 'Ethics',
+        name: 'Transformative Pacifism',
+        summary:
+          'A holistic nonviolence stance substituting restorative community repair for both prisons and war.',
+      },
+    ],
+  },
+  {
+    id: 'val-social-democratism',
+    name: 'Social Democratism',
+    chapter: 'Economy',
+    atomIds: ['atom-dirigism', 'atom-distributive-egalitarianism'],
+    summary:
+      'A welfare-market synthesis retaining flexible price signals while steering investment and lifting the worst off decisively.',
+    contexts: [
+      {category: 'Economy'},
+      {
+        category: 'Governance',
+        name: 'Welfare Constitutionalism',
+        summary:
+          'A democratic-steering commitment balancing responsive market commerce with public investment and universal social security.',
+      },
+    ],
+  },
+  {
+    id: 'val-liberal-constitutionalism',
+    name: 'Liberal Constitutionalism',
+    chapter: 'Governance',
+    atomIds: ['atom-constitutionalism', 'atom-individualism'],
+    summary:
+      'A classic liberty doctrine shielding autonomous individual agency through divided powers and strict constitutional restraint.',
+    contexts: [
+      {category: 'Governance'},
+      {
+        category: 'Society',
+        name: 'Charter Individualism',
+        summary:
+          'A personal-liberty framework defending individual paths against factional interference via entrenched public law.',
+      },
+    ],
+  },
+  {
+    id: 'val-classical-liberalism',
+    name: 'Classical Liberalism',
+    chapter: 'Economy',
+    atomIds: ['atom-constitutionalism', 'atom-propertarianism', 'atom-free-market-catallactism'],
+    summary:
+      'A market-constitutional synthesis pairing limited checked government with secure private title and free price discovery.',
+    contexts: [
+      {category: 'Economy'},
+      {
+        category: 'Governance',
+        name: 'Limited Market Constitutionalism',
+        summary:
+          'A rule-of-law architecture confining sovereign legislation to safeguarding contracts, property, and competitive commerce.',
+      },
+    ],
+  },
+  {
+    id: 'val-council-communalism',
+    name: 'Council Communalism',
+    chapter: 'Governance',
+    atomIds: ['atom-direct-democratism', 'atom-communalism'],
+    summary:
+      'An assembly-economy synthesis vesting collective ownership directly in citizen and workplace councils without representative distance.',
+    contexts: [
+      {category: 'Governance'},
+      {
+        category: 'Economy',
+        name: 'Council Socialism',
+        summary:
+          'A producer-democratic order managing socialized capital through recallable delegate councils rather than state ministries.',
+      },
+    ],
+  },
+  {
+    id: 'val-individualist-anarchism',
+    name: 'Individualist Anarchism',
+    chapter: 'Society',
+    atomIds: ['atom-voluntarism', 'atom-individualism'],
+    summary:
+      'An anti-collectivist autonomy pairing stateless consent with radical rejection of unchosen group obligations.',
+    contexts: [
+      {category: 'Society'},
+      {
+        category: 'Governance',
+        name: 'Egoist Voluntarism',
+        summary:
+          'A radical-exit stance recognizing voluntary pacts of autonomous individuals as the sole legitimate public form.',
+      },
+    ],
+  },
+  {
+    id: 'val-participatory-egalitarianism',
+    name: 'Participatory Egalitarianism',
+    chapter: 'Society',
+    atomIds: ['atom-direct-democratism', 'atom-horizontalism'],
+    summary:
+      'A democratic flatness fusing direct citizen decision-making with complete abolition of enduring status ranks.',
+    contexts: [
+      {category: 'Society'},
+      {
+        category: 'Governance',
+        name: 'Horizontal Democratism',
+        summary:
+          'An anti-oligarchic polity pairing sortition and direct ballots with strict rotation free of elite prestige.',
+      },
+    ],
+  },
+  {
+    id: 'val-aristocratic-traditionalism',
+    name: 'Aristocratic Traditionalism',
+    chapter: 'Society',
+    atomIds: ['atom-hierarchism', 'atom-traditionalism'],
+    summary:
+      'A conservative order thesis uniting defined social ranks with unbroken fidelity to inherited ancestral institutions.',
+    contexts: [
+      {category: 'Society'},
+      {
+        category: 'Ethics',
+        name: 'Patrimonial Honorism',
+        summary:
+          'A hierarchical ethos grounding enduring duty and noble restraint in ancestral lineage.',
+      },
+    ],
+  },
+  {
+    id: 'val-cosmopolitan-egalitarianism',
+    name: 'Cosmopolitan Egalitarianism',
+    chapter: 'Society',
+    atomIds: ['atom-cosmopolitanism', 'atom-distributive-egalitarianism'],
+    summary:
+      'A global-justice doctrine rejecting birthplace privilege by demanding borderless solidarity and material equality.',
+    contexts: [
+      {category: 'Society'},
+      {
+        category: 'Economy',
+        name: 'Planetary Egalitarianism',
+        summary:
+          'A transnational distribution rule directing shared abundance across borders to lift the global worst off.',
+      },
+    ],
+  },
+  {
+    id: 'val-martial-absolutism',
+    name: 'Martial Absolutism',
+    chapter: 'Governance',
+    atomIds: ['atom-unitarism', 'atom-martialism'],
+    summary:
+      'A realist command synthesis pairing indivisible central sovereignty with permanent military strength and readiness.',
+    contexts: [
+      {category: 'Governance'},
+      {
+        category: 'Ethics',
+        name: 'Sovereign Martialism',
+        summary:
+          'A raison-detat posture tying civic survival and security tightly to decisive unified force.',
+      },
+    ],
+  },
+  {
+    id: 'val-promethean-transhumanism',
+    name: 'Promethean Transhumanism',
+    chapter: 'Philosophy',
+    atomIds: ['atom-anthropocentrism', 'atom-transhumanism'],
+    summary:
+      'An expansionist techno-humanism uniting deliberate mastery of raw nature with radical biological and cognitive augmentation.',
+    contexts: [
+      {category: 'Philosophy'},
+      {
+        category: 'Society',
+        name: 'Accelerationist Futurism',
+        summary:
+          'A high-energy civilizational thrust prioritizing boundless frontier development over static ecological preservation.',
+      },
+    ],
+  },
+  {
+    id: 'val-restorative-ecologism',
+    name: 'Restorative Ecologism',
+    chapter: 'Philosophy',
+    atomIds: ['atom-ecocentrism', 'atom-restorative-penologism'],
+    summary:
+      'A relational healing synthesis joining intrinsic care for living habitats with non-punitive community reconciliation.',
+    contexts: [
+      {category: 'Philosophy'},
+      {
+        category: 'Governance',
+        name: 'Ecological Restorationism',
+        summary:
+          'A reparative justice paradigm extending restorative non-harm across both human neighborhoods and damaged ecosystems.',
+      },
+    ],
+  },
+  {
+    id: 'val-technocratic-meritocratism',
+    name: 'Technocratic Meritocratism',
+    chapter: 'Governance',
+    atomIds: ['atom-technocratism', 'atom-meritocratism'],
+    summary:
+      'An administrative excellence doctrine opening skilled leadership ladders widely while insulating vetted experts from short-term populism.',
+    contexts: [
+      {category: 'Governance'},
+      {
+        category: 'Society',
+        name: 'Epistocratic Meritocratism',
+        summary:
+          'A competence-based status architecture rewarding verified public service and domain mastery.',
+      },
+    ],
+  },
+  {
+    id: 'val-hayekian-catallactism',
+    name: 'Hayekian Catallactism',
+    chapter: 'Economy',
+    atomIds: ['atom-free-market-catallactism', 'atom-fallibilism'],
+    summary:
+      'An epistemic defense of markets grounding price competition directly in human fallibility and dispersed local knowledge.',
+    contexts: [
+      {category: 'Economy'},
+      {
+        category: 'Philosophy',
+        name: 'Epistemic Catallactism',
+        summary:
+          'A skeptical epistemology treating decentralized exchange as society’s indispensable error-correcting discovery engine.',
+      },
+    ],
+  },
+  {
+    id: 'val-extropian-futurism',
+    name: 'Extropian Futurism',
+    chapter: 'Philosophy',
+    atomIds: ['atom-transhumanism', 'atom-propertarianism'],
+    summary:
+      'A dynamic-liberty synthesis harnessing private capital, market experimentation, and enhancement science to transcend biological limits.',
+    contexts: [
+      {category: 'Philosophy'},
+      {
+        category: 'Economy',
+        name: 'Transhuman Catallactism',
+        summary:
+          'An innovation-market doctrine treating private property and venture competition as prime engines of longevity and post-scarcity.',
+      },
+    ],
+  },
+  {
+    id: 'val-deontological-proprietism',
+    name: 'Deontological Proprietism',
+    chapter: 'Ethics',
+    atomIds: ['atom-deontologism', 'atom-propertarianism'],
+    summary:
+      'A side-constraint morality treating individual property and non-interference as inviolable boundaries forbidding social confiscation.',
+    contexts: [
+      {category: 'Ethics'},
+      {
+        category: 'Economy',
+        name: 'Inviolable Proprietism',
+        summary:
+          'A rights-centered ownership stance rejecting patterned redistribution even when aggregate utility promises look attractive.',
+      },
+    ],
+  },
+  {
+    id: 'val-kantian-retributivism',
+    name: 'Kantian Retributivism',
+    chapter: 'Ethics',
+    atomIds: ['atom-deontologism', 'atom-retributive-penologism'],
+    summary:
+      'A rational-agency justice rule demanding proportionate punishment to honor moral responsibility rather than treating offenders as warnings.',
+    contexts: [
+      {category: 'Ethics'},
+      {
+        category: 'Governance',
+        name: 'Desert Constitutionalism',
+        summary:
+          'A penal principle tying state sanctions strictly to culpable guilt rather than speculative utilitarian deterrence.',
+      },
+    ],
+  },
+  {
+    id: 'val-utilitarian-welfarism',
+    name: 'Utilitarian Welfarism',
+    chapter: 'Ethics',
+    atomIds: ['atom-consequentialism', 'atom-universal-welfarism'],
+    summary:
+      'A welfare-maximizing ethic deploying universal public baselines deliberately to yield the greatest measurable reduction of hardship.',
+    contexts: [
+      {category: 'Ethics'},
+      {
+        category: 'Economy',
+        name: 'Outcome Welfarism',
+        summary:
+          'An outcome-driven distribution model investing in universal health and security for maximum human well-being.',
+      },
+    ],
+  },
+  {
+    id: 'val-bioconservative-traditionalism',
+    name: 'Bioconservative Traditionalism',
+    chapter: 'Philosophy',
+    atomIds: ['atom-bioconservatism', 'atom-traditionalism'],
+    summary:
+      'A creaturely continuity thesis preserving evolved human nature and ancestral custom simultaneously against radical redesign.',
+    contexts: [
+      {category: 'Philosophy'},
+      {
+        category: 'Society',
+        name: 'Natural-Lineage Conservatism',
+        summary:
+          'A protective cultural stance treating inherited biology and unbroken social traditions as sacred common boundaries.',
+      },
+    ],
+  },
+  {
+    id: 'val-pluralist-internationalism',
+    name: 'Pluralist Internationalism',
+    chapter: 'Society',
+    atomIds: ['atom-civic-internationalism', 'atom-civic-pluralism'],
+    summary:
+      'A cooperative world order preserving diverse local traditions within orderly porous borders and shared civic safeguards.',
+    contexts: [
+      {category: 'Society'},
+      {
+        category: 'Ethics',
+        name: 'Interregional Pluralism',
+        summary:
+          'A cross-cultural tolerance stance supporting voluntary cross-border exchange alongside basic shared protections.',
+      },
+    ],
+  },
+  {
+    id: 'val-humanist-egalitarianism',
+    name: 'Humanist Egalitarianism',
+    chapter: 'Ethics',
+    atomIds: ['atom-ethical-universalism', 'atom-distributive-egalitarianism'],
+    summary:
+      'A dignitarian synthesis linking universal rational human rights directly with active leveling of material hardship.',
+    contexts: [
+      {category: 'Ethics'},
+      {
+        category: 'Economy',
+        name: 'Universal Dignitarianism',
+        summary:
+          'An economic equality commitment ensuring universal human rights stand on real material baselines everywhere.',
+      },
+    ],
+  },
+  {
+    id: 'val-open-science-commonism',
+    name: 'Open Science Commonism',
+    chapter: 'Philosophy',
+    atomIds: ['atom-open-access-commonism', 'atom-cosmopolitanism'],
+    summary:
+      'A planetary knowledge commons uniting zero-patent open discovery with borderless human solidarity.',
+    contexts: [
+      {category: 'Philosophy'},
+      {
+        category: 'Economy',
+        name: 'Global Commonism',
+        summary:
+          'An anti-monopoly global knowledge framework releasing research and culture worldwide without territorial fences.',
+      },
+    ],
+  },
+  {
+    id: 'val-fallibilist-constitutionalism',
+    name: 'Fallibilist Constitutionalism',
+    chapter: 'Philosophy',
+    atomIds: ['atom-fallibilism', 'atom-constitutionalism'],
+    summary:
+      'An open-society thesis pairing error-correcting epistemology with divided institutions permitting bloodless reform.',
+    contexts: [
+      {category: 'Philosophy'},
+      {
+        category: 'Governance',
+        name: 'Open-Society Constitutionalism',
+        summary:
+          'A constitutional safeguard built on institutional humility, checks on certainty, and peaceful removal of failing rulers.',
+      },
+    ],
+  },
+  {
+    id: 'val-stoic-deontologism',
+    name: 'Stoic Deontologism',
+    chapter: 'Ethics',
+    atomIds: ['atom-deontologism', 'atom-ethical-universalism'],
+    summary:
+      'A rational cosmopolitan ethics recognizing every human being equally as a duty-bearer under uniform moral law.',
+    contexts: [
+      {category: 'Ethics'},
+      {
+        category: 'Philosophy',
+        name: 'Universal Dutyism',
+        summary:
+          'A universal-reason commitment subordinating local tribe and utility alike to impartial human duty.',
+      },
+    ],
+  },
+  {
+    id: 'val-constructivist-pluralism',
+    name: 'Constructivist Pluralism',
+    chapter: 'Ethics',
+    atomIds: ['atom-moral-constructivism', 'atom-cultural-particularism'],
+    summary:
+      'A culturalist metaethics grounding local norms in lived community conventions while rejecting external moral imperialism.',
+    contexts: [
+      {category: 'Ethics'},
+      {
+        category: 'Society',
+        name: 'Conventional Particularism',
+        summary:
+          'A localist sociology defending distinct community self-rule rooted in shared inherited practices.',
+      },
+    ],
+  },
+  {
+    id: 'val-relational-communalism',
+    name: 'Relational Communalism',
+    chapter: 'Society',
+    atomIds: ['atom-relationalism', 'atom-social-proprietism'],
+    summary:
+      'A personalist social economy uniting dialogical human bonds with property accountability to the common good.',
+    contexts: [
+      {category: 'Society'},
+      {
+        category: 'Economy',
+        name: 'Personalist Distributism',
+        summary:
+          'An ownership ethic balancing family enterprise with concrete duties toward neighboring households and workers.',
+      },
+    ],
+  },
+  {
+    id: 'val-principled-pacifism',
+    name: 'Principled Pacifism',
+    chapter: 'Ethics',
+    atomIds: ['atom-moral-realism', 'atom-pacifism'],
+    summary:
+      'A nonviolent moral absolutism grounding unconditional refusal of warfare in objective moral truth.',
+    contexts: [
+      {category: 'Ethics'},
+      {
+        category: 'Philosophy',
+        name: 'Principled Ahimsaism',
+        summary:
+          'A metaphysical peace stance treating non-harm toward living beings as an objective truth independent of convenience.',
+      },
+    ],
+  },
+  {
+    id: 'val-eco-pacifism',
+    name: 'Eco-Pacifism',
+    chapter: 'Ethics',
+    atomIds: ['atom-ecocentrism', 'atom-pacifism'],
+    summary:
+      'An anti-violence ecology refusing both industrial domination of living nature and militarized human warfare.',
+    contexts: [
+      {category: 'Ethics'},
+      {
+        category: 'Philosophy',
+        name: 'Ahimsa Biocentrism',
+        summary:
+          'A non-harm cosmology extending compassionate restraint across human conflicts and wild ecosystems alike.',
+      },
+    ],
+  },
+  {
+    id: 'val-anarcho-syndicalism',
+    name: 'Anarcho-Syndicalism',
+    chapter: 'Governance',
+    atomIds: ['atom-voluntarism', 'atom-direct-democratism', 'atom-communalism'],
+    summary:
+      'A worker-federated synthesis uniting revocable non-state assemblies with direct democratic control of shared productive wealth.',
+    contexts: [
+      {category: 'Governance'},
+      {
+        category: 'Economy',
+        name: 'Syndicalist Cooperativism',
+        summary:
+          'A self-managed producer model placing workplaces under recallable worker assemblies without bosses or central ministries.',
+      },
+    ],
+  },
+  {
+    id: 'val-ecological-welfarism',
+    name: 'Ecological Welfarism',
+    chapter: 'Economy',
+    atomIds: ['atom-universal-welfarism', 'atom-ecocentrism'],
+    summary:
+      'A green-security synthesis guaranteeing universal health, housing, and care while binding throughput within planetary ceilings.',
+    contexts: [
+      {category: 'Economy'},
+      {
+        category: 'Philosophy',
+        name: 'Sufficiency Ecologism',
+        summary:
+          'A caring biosphere ethic proving secure human dignity requires solidarity rather than endless extraction.',
+      },
+    ],
+  },
+  {
+    id: 'val-egalitarian-transhumanism',
+    name: 'Egalitarian Transhumanism',
+    chapter: 'Philosophy',
+    atomIds: ['atom-transhumanism', 'atom-distributive-egalitarianism'],
+    summary:
+      'A civic futurism demanding universal equitable access to safe biological and cognitive enhancements rather than genetic caste.',
+    contexts: [
+      {category: 'Philosophy'},
+      {
+        category: 'Economy',
+        name: 'Civic Enhancement Egalitarianism',
+        summary:
+          'A public-health justice stance ensuring radical biomedical advances narrow rather than widen social inequality.',
+      },
+    ],
+  },
+  {
+    id: 'val-communal-distributism',
+    name: 'Communal Distributism',
+    chapter: 'Society',
+    atomIds: ['atom-organic-holism', 'atom-territorial-localism', 'atom-social-proprietism'],
+    summary:
+      'A family-guild localism uniting rooted community belonging and bounded civic borders with broadly dispersed duty-bound ownership.',
+    contexts: [
+      {category: 'Society'},
+      {
+        category: 'Economy',
+        name: 'Guild Stewardshipism',
+        summary:
+          'An anti-monopoly craft order keeping workshops, fields, and tools widely anchored inside stable neighborhoods.',
+      },
+    ],
+  },
+  {
+    id: 'val-liberal-cosmopolitanism',
+    name: 'Liberal Cosmopolitanism',
+    chapter: 'Society',
+    atomIds: ['atom-individualism', 'atom-cosmopolitanism', 'atom-open-border-mobilityism'],
+    summary:
+      'A borderless personal-liberty ethic uniting individual moral primacy with open global migration and shared world standing.',
+    contexts: [
+      {category: 'Society'},
+      {
+        category: 'Ethics',
+        name: 'Hospitality Individualism',
+        summary:
+          'A freedom-of-movement principle holding voluntary association valid regardless of birth passports or state lines.',
+      },
+    ],
+  },
+  {
+    id: 'val-degrowth-anarchism',
+    name: 'Degrowth Anarchism',
+    chapter: 'Philosophy',
+    atomIds: ['atom-voluntarism', 'atom-degrowthism', 'atom-ecocentrism'],
+    summary:
+      'A wild-autonomy synthesis uniting stateless consent with intentional material downscaling and reverence for intact ecosystems.',
+    contexts: [
+      {category: 'Philosophy'},
+      {
+        category: 'Governance',
+        name: 'Biocentric Anarchism',
+        summary:
+          'A decentralized non-domination stance dismantling industrial monopolies to live within wild local limits.',
+      },
+    ],
+  },
+  {
+    id: 'val-ordoliberalism',
+    name: 'Ordoliberalism',
+    chapter: 'Economy',
+    atomIds: ['atom-constitutionalism', 'atom-free-market-catallactism', 'atom-sufficientarianism'],
+    summary:
+      'A rules-bounded market order preserving free price competition inside strong antitrust law and a secure social baseline.',
+    contexts: [
+      {category: 'Economy'},
+      {
+        category: 'Governance',
+        name: 'Rule-Framed Catallactism',
+        summary:
+          'A constitutional economy forbidding private monopolies while keeping public allocation light and transparent.',
+      },
+    ],
+  },
+  {
+    id: 'val-civic-georgist-dividendism',
+    name: 'Civic-Georgist Dividendism',
+    chapter: 'Economy',
+    atomIds: ['atom-georgism', 'atom-universal-welfarism'],
+    summary:
+      'A public-dividend framework funding universal health, schooling, and baselines directly from common natural land and resource rents.',
+    contexts: [
+      {category: 'Economy'},
+      {
+        category: 'Society',
+        name: 'Commonwealth Egalitarianism',
+        summary:
+          'A shared-inheritance polity guaranteeing every resident security from collective natural wealth rather than punitive wage taxes.',
+      },
+    ],
+  },
+  {
+    id: 'val-relational-personalism',
+    name: 'Relational Personalism',
+    chapter: 'Ethics',
+    atomIds: ['atom-relationalism', 'atom-deontologism'],
+    summary:
+      'A dignitarian social ethic uniting irreducible personal inviolability with concrete communal solidarity.',
+    contexts: [
+      {category: 'Ethics'},
+      {
+        category: 'Society',
+        name: 'Subsidiary Personalism',
+        summary:
+          'A community-first humanism protecting families and local guilds from both atomized markets and central bureaucracies.',
+      },
+    ],
+  },
+  {
+    id: 'val-decolonial-pluralism',
+    name: 'Decolonial Pluralism',
+    chapter: 'Ethics',
+    atomIds: ['atom-cultural-particularism', 'atom-horizontalism'],
+    summary:
+      'An anti-imperial diversity stance defending autonomous local lifeways alongside egalitarian dismantling of hierarchy.',
+    contexts: [
+      {category: 'Ethics'},
+      {
+        category: 'Society',
+        name: 'Pluriversal Horizontalism',
+        summary:
+          'A grassroots coexistence ideal empowering diverse communities horizontally without enforcing one single cultural script.',
+      },
+    ],
+  },
+  {
+    id: 'val-scientific-socialism',
+    name: 'Scientific Socialism',
+    chapter: 'Philosophy',
+    atomIds: ['atom-physicalism', 'atom-planned-allocativism'],
+    summary:
+      'A materialist engineering paradigm replacing chaotic market pricing with empirically calibrated social planning.',
+    contexts: [
+      {category: 'Philosophy'},
+      {
+        category: 'Economy',
+        name: 'Materialist Socialism',
+        summary:
+          'A scientific-allocation system grounding collective provision in physical resource accounting rather than speculative capital.',
+      },
+    ],
+  },
+  {
+    id: 'val-deliberative-republicanism',
+    name: 'Deliberative Republicanism',
+    chapter: 'Governance',
+    atomIds: ['atom-constitutionalism', 'atom-deterrence-realism', 'atom-reformism'],
+    summary:
+      'A balanced commonwealth doctrine preserving divided constitutional liberty through prudent reform and sober civic defense.',
+    contexts: [
+      {category: 'Governance'},
+      {
+        category: 'Society',
+        name: 'Prudential Constitutionalism',
+        summary:
+          'A stabilizing civic heritage guarding shared institutions carefully against both sudden rupture and tyranny.',
+      },
+    ],
+  },
+  {
+    id: 'val-exit-first-individualism',
+    name: 'Exit-First Individualism',
+    chapter: 'Society',
+    atomIds: ['atom-voluntarism', 'atom-secessionism', 'atom-individualism'],
+    summary:
+      'A personal-exit doctrine pairing stateless consent with universal freedom to opt out into voluntary jurisdictions.',
+    contexts: [
+      {category: 'Society'},
+      {
+        category: 'Governance',
+        name: 'Panarchic Voluntarism',
+        summary:
+          'A non-territorial governance model letting autonomous persons choose competing civic charters without moving home.',
+      },
+    ],
+  },
+  {
+    id: 'val-bayesian-consequentialism',
+    name: 'Bayesian Consequentialism',
+    chapter: 'Ethics',
+    atomIds: ['atom-consequentialism', 'atom-fallibilism'],
+    summary:
+      'An evidence-first welfare ethics testing competing rules continuously against observable outcomes rather than rigid dogma.',
+    contexts: [
+      {category: 'Ethics'},
+      {
+        category: 'Philosophy',
+        name: 'Fallibilist Utilitarianism',
+        summary:
+          'A self-correcting inquiry framework refining moral and public policies through measurable suffering reduction.',
+      },
+    ],
+  },
+  {
+    id: 'val-ecomodernism',
+    name: 'Ecomodernism',
+    chapter: 'Philosophy',
+    atomIds: ['atom-ecological-stewardshipism', 'atom-futurism'],
+    summary:
+      'An innovation-conservation synthesis leveraging advanced clean energy and high-yield technology to spare wild habitats.',
+    contexts: [
+      {category: 'Philosophy'},
+      {
+        category: 'Economy',
+        name: 'Ecomodernist Growthism',
+        summary:
+          'A growth-decoupling strategy scaling dense low-footprint industry alongside expanding rewilded nature.',
+      },
+    ],
+  },
+  {
+    id: 'val-tolstoyan-anarcho-pacifism',
+    name: 'Tolstoyan Anarcho-Pacifism',
+    chapter: 'Ethics',
+    atomIds: ['atom-voluntarism', 'atom-pacifism', 'atom-moral-realism'],
+    summary:
+      'A radical conscience doctrine refusing coercive state courts, property monopolies, and warfare in fidelity to objective moral love.',
+    contexts: [
+      {category: 'Ethics'},
+      {
+        category: 'Governance',
+        name: 'Conscientious Anarchism',
+        summary:
+          'A higher-law non-resistance stance declining state compulsion outright whenever statutes rely on violence.',
+      },
+    ],
+  },
+  {
+    id: 'val-communal-martialism',
+    name: 'Communal Martialism',
+    chapter: 'Ethics',
+    atomIds: ['atom-martialism', 'atom-communalism'],
+    summary:
+      'An austere civic-service ethos subordinating private luxury to shared common wealth and disciplined collective defense.',
+    contexts: [
+      {category: 'Ethics'},
+      {
+        category: 'Governance',
+        name: 'Spartan Republicanism',
+        summary:
+          'A citizen-soldier order pairing collective property discipline with permanent martial readiness.',
+      },
+    ],
+  },
+  {
+    id: 'val-longtermist-federalism',
+    name: 'Longtermist Federalism',
+    chapter: 'Society',
+    atomIds: ['atom-global-federalism', 'atom-futurism', 'atom-consequentialism'],
+    summary:
+      'A planetary risk-stewardship framework uniting binding global coordination with deep-future consequentialist responsibility.',
+    contexts: [
+      {category: 'Society'},
+      {
+        category: 'Ethics',
+        name: 'Global Longtermism',
+        summary:
+          'A future-horizon ethics giving urgent weight to existential survival and uncounted lives across coming centuries.',
+      },
+    ],
+  },
+  {
+    id: 'val-paleo-libertarianism',
+    name: 'Paleo-Libertarianism',
+    chapter: 'Society',
+    atomIds: ['atom-propertarianism', 'atom-territorial-localism', 'atom-traditionalism'],
+    summary:
+      'A right-libertarian localism fusing strict private property titles with protective borders and culturally traditional communities.',
+    contexts: [
+      {category: 'Society'},
+      {
+        category: 'Economy',
+        name: 'Paleo-Proprietism',
+        summary:
+          'An anti-statist market order anchored inside culturally homogeneous voluntary covenants and local custom.',
+      },
+    ],
+  },
+  {
+    id: 'val-green-constitutionalism',
+    name: 'Green Constitutionalism',
+    chapter: 'Governance',
+    atomIds: ['atom-constitutionalism', 'atom-ecocentrism'],
+    summary:
+      'A planetary constitutional doctrine binding divided public power strictly to non-negotiable ecological boundaries.',
+    contexts: [
+      {category: 'Governance'},
+      {
+        category: 'Philosophy',
+        name: 'Earth-Charter Constitutionalism',
+        summary:
+          'A legal biosphere safeguard granting watersheds and ecosystems standing protection above ordinary legislative majorities.',
+      },
+    ],
+  },
+  {
+    id: 'val-cosmopolitan-pacifism',
+    name: 'Cosmopolitan Pacifism',
+    chapter: 'Ethics',
+    atomIds: ['atom-pacifism', 'atom-cosmopolitanism'],
+    summary:
+      'A borderless peace synthesis tying total refusal of warfare directly to universal planetary human fellowship.',
+    contexts: [
+      {category: 'Ethics'},
+      {
+        category: 'Society',
+        name: 'Hospitality Pacifism',
+        summary:
+          'A global solidarity ethos dismantling militarized borders into unarmed cooperative neighborhoods.',
+      },
+    ],
+  },
+  {
+    id: 'val-integral-holism',
+    name: 'Integral Holism',
+    chapter: 'Society',
+    atomIds: ['atom-unitarism', 'atom-organic-holism', 'atom-cultural-particularism'],
+    summary:
+      'An organic state-nation synthesis subordinating factional politics to unified national continuity and cultural particularity.',
+    contexts: [
+      {category: 'Society'},
+      {
+        category: 'Governance',
+        name: 'Organic Sovereignism',
+        summary:
+          'A unitary national order grounding indivisible state command in inherited language, culture, and solidarity.',
+      },
+    ],
   },
 ];
+
+const CORE_VALUE_RULES: readonly ValueRule[] = VALUE_SPECS.map(buildValueRule);
+
+export const VALUE_RULES: readonly ValueRule[] = [
+  ...CORE_VALUE_RULES,
+  ...buildNbvValues(new Set(CORE_VALUE_RULES.map((rule) => rule.id)), ATOM_MAP),
+];
+
+export const VALUE_RULE_MAP: Readonly<Record<string, ValueRule>> = VALUE_RULES.reduce(
+  (acc, rule) => {
+    acc[rule.id] = rule;
+    return acc;
+  },
+  {} as Record<string, ValueRule>,
+);

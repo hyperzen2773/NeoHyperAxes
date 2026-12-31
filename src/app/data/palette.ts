@@ -1,9 +1,12 @@
+import {ATOMS} from './atoms';
 import {IDEOLOGIES} from './ideologies';
-import {AxisChapter, AxisId} from './models';
+import {AxisGroup, AxisId} from './models';
 import {VALUE_RULES} from './values';
 
+export const DEFAULT_FALLBACK_INK = '#111111';
+
 export interface GroupPaletteMeta {
-  readonly chapter: AxisChapter;
+  readonly chapter: AxisGroup;
   readonly shortLabel: string;
   readonly color: string;
   readonly icon: string;
@@ -21,16 +24,16 @@ export const CATEGORY_COLORS = {
   groups: 'var(--nha-cat-groups)',
   axes: 'var(--nha-cat-axes)',
   values: 'var(--nha-cat-values)',
-  ideologies: 'var(--nha-cat-profiles)',
+  ideologies: 'var(--nha-cat-ideologies)',
   pole: 'var(--nha-cat-pole)',
 } as const;
 
-/** 5 unique calm solid colors for the 5 Groups (synced with src/styles.css). */
-export const GROUP_PALETTE: Readonly<Record<AxisChapter, GroupPaletteMeta>> = {
+/** 5 unique historically grounded colors for the 5 Groups (synced with src/styles.css). */
+export const GROUP_PALETTE: Readonly<Record<AxisGroup, GroupPaletteMeta>> = {
   Governance: {
     chapter: 'Governance',
     shortLabel: 'Governance',
-    color: '#245a73',
+    color: '#1d4ed8',
     icon: 'account_balance',
     summary: 'Authority, constitutional form, legal validity, and punitive response.',
     cssVar: 'var(--grp-governance)',
@@ -38,7 +41,7 @@ export const GROUP_PALETTE: Readonly<Record<AxisChapter, GroupPaletteMeta>> = {
   Economy: {
     chapter: 'Economy',
     shortLabel: 'Economy',
-    color: '#8f6219',
+    color: '#d97706',
     icon: 'balance',
     summary: 'Ownership title, resource coordination, material parity, and labor.',
     cssVar: 'var(--grp-economy)',
@@ -46,7 +49,7 @@ export const GROUP_PALETTE: Readonly<Record<AxisChapter, GroupPaletteMeta>> = {
   Society: {
     chapter: 'Society',
     shortLabel: 'Society',
-    color: '#9e3e5a',
+    color: '#be123c',
     icon: 'groups',
     summary: 'Status ranking, group ontology, borders, and historical orientation.',
     cssVar: 'var(--grp-society)',
@@ -54,7 +57,7 @@ export const GROUP_PALETTE: Readonly<Record<AxisChapter, GroupPaletteMeta>> = {
   Ethics: {
     chapter: 'Ethics',
     shortLabel: 'Ethics',
-    color: '#4f4c73',
+    color: '#6d28d9',
     icon: 'gavel',
     summary: 'Cultural scope, armed coercion, moral reality, and criteria of conduct.',
     cssVar: 'var(--grp-ethics)',
@@ -62,195 +65,579 @@ export const GROUP_PALETTE: Readonly<Record<AxisChapter, GroupPaletteMeta>> = {
   Philosophy: {
     chapter: 'Philosophy',
     shortLabel: 'Philosophy',
-    color: '#366146',
+    color: '#047857',
     icon: 'eco',
     summary: 'Knowledge bedrock, substrate of reality, ecology, and embodiment.',
     cssVar: 'var(--grp-philosophy)',
   },
 };
 
-/** 20 unique calm solid colors — one dedicated color per Axis. */
+/** 20 unique historically grounded colors, one dedicated color per Axis. */
 export const AXIS_COLORS: Readonly<Record<AxisId, string>> = {
-  // Governance (cool blues & teals)
-  sovereignty: '#1f536e',
-  polity: '#2b6f8f',
-  jurisprudence: '#2a6f75',
-  penology: '#365882',
-  // Economy (warm ambers, ochres, rusts)
-  property: '#8a5a18',
-  allocation: '#a36829',
-  distribution: '#7d4d25',
-  labor: '#9c7822',
-  // Society (muted roses, berries, plums)
-  stratification: '#913853',
-  collectivity: '#7a3b5e',
-  territoriality: '#ab4e5a',
-  temporality: '#6b3e4f',
-  // Ethics (indigos, slates, violets)
-  acculturation: '#4a4678',
-  coercion: '#664a78',
-  normativity: '#3d517a',
-  axiology: '#5d4768',
-  // Philosophy (sages, mosses, olives, pines)
-  epistemology: '#2f614a',
-  metaphysics: '#3c5938',
-  biosphere: '#467054',
-  embodiment: '#5e6b35',
+  // Governance (constitutional blues and judicial indigo)
+  sovereignty: '#1e3a8a',
+  polity: '#2563eb',
+  jurisprudence: '#0369a1',
+  penology: '#4338ca',
+  // Economy (sovereign bronze, exchange orange, dividend gold, forge rust)
+  property: '#b45309',
+  allocation: '#ea580c',
+  distribution: '#ca8a04',
+  labor: '#c2410c',
+  // Society (claret, solidarity crimson, maritime globe teal, ochre)
+  stratification: '#9f1239',
+  collectivity: '#e11d48',
+  territoriality: '#0e7490',
+  temporality: '#92400e',
+  // Ethics (pluralist violet, martial scarlet, moral amethyst, deontological purple)
+  acculturation: '#7c3aed',
+  coercion: '#b91c1c',
+  normativity: '#5b21b6',
+  axiology: '#9333ea',
+  // Philosophy (empirical teal, noetic indigo, forest biosphere, bio-cyan)
+  epistemology: '#0f766e',
+  metaphysics: '#4f46e5',
+  biosphere: '#15803d',
+  embodiment: '#0891b2',
 };
 
-/** 40 unique calm solid colors — one dedicated color per Pole (poleA and poleB of all 20 axes). */
+/**
+ * 40 unique historically and online-symbolically grounded opposing pole pairs.
+ * Colors reflect widely recognized political symbolism (e.g., anarchist charcoal,
+ * socialist red, libertarian gold, conservative navy, ecological green, UN sky blue).
+ */
 export const POLE_COLORS: Readonly<Record<AxisId, PoleColorPair>> = {
-  sovereignty: {a: '#236b78', b: '#783448'},
-  polity: {a: '#2b6a8a', b: '#87482f'},
-  jurisprudence: {a: '#386e55', b: '#494e82'},
-  penology: {a: '#316e66', b: '#8f3d39'},
-  property: {a: '#7f3e59', b: '#8c661c'},
-  allocation: {a: '#4a5580', b: '#a15b23'},
-  distribution: {a: '#2d6c5e', b: '#8a4332'},
-  labor: {a: '#695382', b: '#7d6219'},
-  stratification: {a: '#296b70', b: '#803445'},
-  collectivity: {a: '#375e8a', b: '#943c5c'},
-  territoriality: {a: '#7a4b2b', b: '#2f6685'},
-  temporality: {a: '#6e4e34', b: '#47598a'},
-  acculturation: {a: '#8c4c38', b: '#3d637d'},
-  coercion: {a: '#3d7050', b: '#82384b'},
-  normativity: {a: '#6b5375', b: '#2c5473'},
-  axiology: {a: '#325a70', b: '#8f5236'},
-  epistemology: {a: '#4e5d38', b: '#4b4778'},
-  metaphysics: {a: '#2e6357', b: '#704973'},
-  biosphere: {a: '#2a6b42', b: '#7d5b24'},
-  embodiment: {a: '#5d6b38', b: '#3e4e85'},
+  sovereignty: {a: '#27272a', b: '#7e22ce'},
+  polity: {a: '#2563eb', b: '#991b1b'},
+  jurisprudence: {a: '#16a34a', b: '#1e3a8a'},
+  penology: {a: '#0d9488', b: '#dc2626'},
+  property: {a: '#dc2626', b: '#eab308'},
+  allocation: {a: '#e11d48', b: '#f59e0b'},
+  distribution: {a: '#e11d48', b: '#1d4ed8'},
+  labor: {a: '#7c3aed', b: '#d97706'},
+  stratification: {a: '#ec4899', b: '#78350f'},
+  collectivity: {a: '#ca8a04', b: '#be123c'},
+  territoriality: {a: '#b45309', b: '#0284c7'},
+  temporality: {a: '#1e3a8a', b: '#0891b2'},
+  acculturation: {a: '#c2410c', b: '#2563eb'},
+  coercion: {a: '#16a34a', b: '#991b1b'},
+  normativity: {a: '#475569', b: '#6d28d9'},
+  axiology: {a: '#0284c7', b: '#a21caf'},
+  epistemology: {a: '#0891b2', b: '#4338ca'},
+  metaphysics: {a: '#047857', b: '#7c3aed'},
+  biosphere: {a: '#15803d', b: '#ea580c'},
+  embodiment: {a: '#65a30d', b: '#0ea5e9'},
 };
 
-const CORE_VALUE_SEEDS: Readonly<Record<string, string>> = {
-  'val-voluntarism': '#256b7d',
-  'val-sovereign-command': '#7d3448',
-  'val-direct-rule': '#295b80',
-  'val-demarchism': '#357063',
-  'val-expert-rule': '#4d4f7a',
-  'val-natural-law': '#3d6b4e',
-  'val-legal-positivism': '#3f5a75',
-  'val-restorative-justice': '#2e7368',
-  'val-retributive-justice': '#8f3f3c',
-  'val-commons-ownership': '#7a3c5b',
-  'val-absolute-property': '#8f6519',
-  'val-need-allocation': '#8c4a32',
-  'val-price-discovery': '#a66d26',
-  'val-material-parity': '#366957',
-  'val-post-work': '#6b4f7d',
-  'val-work-virtue': '#7d5e1e',
-  'val-flat-standing': '#2a6e75',
-  'val-organic-community': '#8a3b52',
-  'val-radical-individualism': '#335f8a',
-  'val-borderless-solidarity': '#2c6882',
-  'val-inherited-precedent': '#735036',
-  'val-future-rupture': '#4f558c',
-  'val-cultural-universalism': '#4a4a78',
-  'val-pacifism': '#36734e',
-  'val-moral-realism': '#594775',
-  'val-deontology': '#6e4768',
-  'val-fallibilism': '#2f634c',
-  'val-physicalism': '#4a5c40',
-  'val-ecocentrism': '#2d6e3f',
-  'val-transhumanism': '#43528a',
+/**
+ * Canonical historical and widely recognized online political/philosophical colors.
+ * Entities sharing a genuine tradition are intentionally allowed to share the same
+ * iconic color without artificial hue or lightness distortion.
+ */
+const TRADITION_COLORS: Readonly<Record<string, string>> = {
+  // Marxism, Communism, Socialism, Collectivism, Central Planning
+  socialistRed: '#dc2626',
+  // Social Democracy, Welfare, Care, Nordic, Labor Reformism
+  socDemRose: '#e11d48',
+  // Anarchism, Egoism, Agorism, Secession, Exit, Voluntaryism (black flag)
+  anarchistBlack: '#27272a',
+  // Libertarianism, Anarcho-Capitalism, Free Markets, Classical Liberalism, Objectivism
+  libertarianGold: '#d97706',
+  // Constitutional Liberalism, Democracy, Civic Republicanism, Federalism
+  civicBlue: '#2563eb',
+  // Conservatism, Traditionalism, Tory, National Conservatism
+  conservativeNavy: '#1e3a8a',
+  // Monarchism, Royalism, Aristocracy, Legitimism, Imperial Order
+  royalPurple: '#6d28d9',
+  // Reactionary, Third Position, Martialism, Militarism, Integral Nationalism, Fascism
+  martialOxblood: '#7f1d1d',
+  // Ecologist, Green, Georgism, Land, Agrarian, Bioregional, Degrowth, Deep Ecology
+  ecologyGreen: '#16a34a',
+  // Mutualism, Distributism, Guilds, Cooperatives, Christian Democracy, Communitarianism
+  mutualistOrange: '#ea580c',
+  // Pacifism, Nonviolence, Peace, Quaker, Gandhi, Ahimsa, Restorative Justice
+  pacifistSage: '#0d9488',
+  // Cosmopolitanism, World Federalism, Global, Open Borders, Internationalism
+  cosmopolitanSky: '#0284c7',
+  // Technocracy, Cybernetics, Transhumanism, Futurism, AI, Space, Digital
+  technoCyan: '#0891b2',
+  // Deontology, Kant, Natural Law, Moral Realism, Stoicism, Platonism, Idealism
+  philosophyIndigo: '#4f46e5',
+  // Utilitarianism, Consequentialism, Rationalism, Fallibilism, Physicalism, Empiricism
+  rationalTeal: '#0f766e',
 };
 
-const CHAPTER_HUE_ANCHOR: Readonly<Record<AxisChapter, number>> = {
-  Governance: 202,
-  Economy: 34,
-  Society: 340,
-  Ethics: 254,
-  Philosophy: 142,
-};
+function classifyHistoricalColorFamily(
+  id: string,
+  name: string,
+  chapter: AxisGroup,
+  family?: string,
+  extraFamilies?: readonly string[],
+): string {
+  const txt = `${id} ${name} ${family ?? ''} ${(extraFamilies ?? []).join(' ')}`.toLowerCase();
 
-function hslToHex(h: number, s: number, l: number): string {
-  const hue = ((h % 360) + 360) % 360;
-  const sat = Math.max(0, Math.min(100, s)) / 100;
-  const lig = Math.max(0, Math.min(100, l)) / 100;
-  const a = sat * Math.min(lig, 1 - lig);
-  const f = (n: number): string => {
-    const k = (n + hue / 30) % 12;
-    const color = lig - a * Math.max(Math.min(k - 3, 9 - k, 1), -1);
-    return Math.round(255 * color)
-      .toString(16)
-      .padStart(2, '0');
-  };
-  return `#${f(0)}${f(8)}${f(4)}`;
+  // Specific compound ideologies take priority over broad terms.
+  if (
+    txt.includes('anarcho-capital') ||
+    txt.includes('ancap') ||
+    txt.includes('rothbard') ||
+    txt.includes('hoppean') ||
+    txt.includes('agorist') ||
+    txt.includes('konkin') ||
+    txt.includes('minarch') ||
+    txt.includes('free-market') ||
+    txt.includes('free market') ||
+    txt.includes('free banking') ||
+    txt.includes('free-banking') ||
+    txt.includes('laissez') ||
+    txt.includes('catallax') ||
+    txt.includes('catallact') ||
+    txt.includes('misesian') ||
+    txt.includes('hayek') ||
+    txt.includes('friedman') ||
+    txt.includes('chicago monetar') ||
+    txt.includes('objectiv') ||
+    txt.includes('randian') ||
+    txt.includes('propertarian') ||
+    (txt.includes('propriet') && !txt.includes('social-propriet') && !txt.includes('social propriet')) ||
+    txt.includes('entitlement') ||
+    txt.includes('voluntary-tax') ||
+    txt.includes('voluntary taxation') ||
+    txt.includes('voluntary-fiscal') ||
+    txt.includes('voluntary relief') ||
+    txt.includes('market libertarian') ||
+    (txt.includes('libertarian') && !txt.includes('communal') && !txt.includes('socialis') && !txt.includes('geo-libertarian') && !txt.includes('municipal'))
+  ) {
+    return 'libertarianGold';
+  }
+
+  // Georgism, Ecology, Green, Agrarian, Bioregional, Degrowth
+  if (
+    txt.includes('georg') ||
+    txt.includes('single-tax') ||
+    txt.includes('ecocentr') ||
+    txt.includes('ecolog') ||
+    txt.includes('ecosocial') ||
+    txt.includes('green') ||
+    txt.includes('degrowth') ||
+    txt.includes('bioregion') ||
+    txt.includes('biocentr') ||
+    txt.includes('permaculture') ||
+    txt.includes('solarpunk') ||
+    txt.includes('deep-ecolog') ||
+    txt.includes('deep ecology') ||
+    txt.includes('rewild') ||
+    txt.includes('primitiv') ||
+    txt.includes('agrarian') ||
+    txt.includes('doughnut') ||
+    txt.includes('steady-state') ||
+    txt.includes('biosphere') ||
+    txt.includes('ecomodern') ||
+    txt.includes('earth-commons') ||
+    txt.includes('buen-vivir') ||
+    txt.includes('sumak-kawsay') ||
+    txt.includes('oikophilia') ||
+    txt.includes('gaia')
+  ) {
+    return 'ecologyGreen';
+  }
+
+  // Anarcho-Syndicalism, Marxism, Communism, Socialism, Planning, Left
+  if (
+    txt.includes('marx') ||
+    txt.includes('lenin') ||
+    txt.includes('trotsky') ||
+    txt.includes('blanqui') ||
+    txt.includes('luxemburg') ||
+    txt.includes('kautsky') ||
+    txt.includes('titoist') ||
+    txt.includes('communis') ||
+    txt.includes('syndical') ||
+    txt.includes('socialis') ||
+    txt.includes('council democrat') ||
+    txt.includes('council-democracy') ||
+    txt.includes('communalism') ||
+    txt.includes('collectivis') ||
+    txt.includes('central planning') ||
+    txt.includes('central-planning') ||
+    txt.includes('need-based planning') ||
+    txt.includes('participatory planning') ||
+    txt.includes('participatory-plan') ||
+    txt.includes('participatory planism') ||
+    txt.includes('in-kind planning') ||
+    txt.includes('allocativ') ||
+    txt.includes('egalitarian') ||
+    txt.includes('parecon') ||
+    txt.includes('labor') ||
+    txt.includes('post-work') ||
+    txt.includes('horizontal') ||
+    txt.includes('bolshev')
+  ) {
+    return 'socialistRed';
+  }
+
+  // Anarchism, Egoism, Exit, Secession, Voluntaryism (pure black-flag tradition)
+  if (
+    txt.includes('anarch') ||
+    txt.includes('stirner') ||
+    txt.includes('egoist') ||
+    txt.includes('secession') ||
+    txt.includes('panarch') ||
+    txt.includes('exit-first') ||
+    txt.includes('cypherpunk') ||
+    txt.includes('antinomian') ||
+    txt.includes('voluntarism') ||
+    txt.includes('voluntaryism') ||
+    txt.includes('thoreau') ||
+    txt.includes('individualist')
+  ) {
+    return 'anarchistBlack';
+  }
+
+  // Social Democracy, Welfare, Care, Nordic, Reformism, Fabian
+  if (
+    txt.includes('social democr') ||
+    txt.includes('social-democr') ||
+    txt.includes('nordic') ||
+    txt.includes('welfare') ||
+    txt.includes('fabian') ||
+    txt.includes('keynes') ||
+    txt.includes('beveridge') ||
+    txt.includes('bernstein') ||
+    txt.includes('rhine') ||
+    txt.includes('rawls') ||
+    txt.includes('sufficientarian') ||
+    txt.includes('care') ||
+    txt.includes('work-life') ||
+    txt.includes('reformism') ||
+    txt.includes('dirigism') ||
+    txt.includes('social property') ||
+    txt.includes('social-property') ||
+    txt.includes('social propriet') ||
+    txt.includes('social-propriet') ||
+    txt.includes('citizen\'s dividend') ||
+    txt.includes('ubi')
+  ) {
+    return 'socDemRose';
+  }
+
+  // Pacifism, Nonviolence, Restorative Justice, Abolition, Peace
+  if (
+    txt.includes('pacif') ||
+    txt.includes('antimilitar') ||
+    txt.includes('ahimsa') ||
+    txt.includes('satyagraha') ||
+    txt.includes('gandhi') ||
+    txt.includes('tolstoy') ||
+    txt.includes('quaker') ||
+    txt.includes('mennonite') ||
+    txt.includes('disarm') ||
+    txt.includes('nonviolen') ||
+    txt.includes('restorative') ||
+    txt.includes('penal abolition') ||
+    txt.includes('abolition') ||
+    txt.includes('sanctuary') ||
+    txt.includes('reconciliat') ||
+    txt.includes('consensus')
+  ) {
+    return 'pacifistSage';
+  }
+
+  // Mutualism, Distributism, Cooperativism, Christian Democracy, Communitarian, Guilds
+  if (
+    txt.includes('mutual') ||
+    txt.includes('proudhon') ||
+    txt.includes('distribut') ||
+    txt.includes('belloc') ||
+    txt.includes('chesterton') ||
+    txt.includes('cooperativ') ||
+    txt.includes('mondragon') ||
+    txt.includes('owen') ||
+    txt.includes('guild') ||
+    txt.includes('christian dem') ||
+    txt.includes('personalist') ||
+    txt.includes('solidarity') ||
+    txt.includes('stakeholder') ||
+    txt.includes('codetermination') ||
+    txt.includes('communitarian') ||
+    txt.includes('relational') ||
+    txt.includes('holism') ||
+    txt.includes('subsidiar') ||
+    txt.includes('productiv') ||
+    txt.includes('commonism') ||
+    txt.includes('open commons') ||
+    txt.includes('knowledge commons') ||
+    txt.includes('peer-to-peer') ||
+    txt.includes('ubuntu') ||
+    txt.includes('kibbutz')
+  ) {
+    return 'mutualistOrange';
+  }
+
+  // Monarchism, Royalism, Aristocracy, Legitimism, Imperial
+  if (
+    txt.includes('monarch') ||
+    txt.includes('royal') ||
+    txt.includes('legitimis') ||
+    txt.includes('aristocr') ||
+    txt.includes('imperial') ||
+    txt.includes('feudal') ||
+    txt.includes('chivalr') ||
+    txt.includes('tory') ||
+    txt.includes('absolut') ||
+    txt.includes('hierarch') ||
+    txt.includes('sovereign') && txt.includes('command')
+  ) {
+    return 'royalPurple';
+  }
+
+  // Reactionary, Third Position, Martialism, Militarism, Fascism, Sparta, Schmitt
+  if (
+    txt.includes('martial') ||
+    txt.includes('militar') ||
+    txt.includes('spartan') ||
+    txt.includes('bushido') ||
+    txt.includes('schmitt') ||
+    txt.includes('hobbes') ||
+    txt.includes('bonapart') ||
+    txt.includes('fajia') ||
+    txt.includes('retributiv') ||
+    txt.includes('deterrence') ||
+    txt.includes('third position') ||
+    txt.includes('integral') ||
+    txt.includes('reactionary') ||
+    txt.includes('evolian') ||
+    txt.includes('maistr') ||
+    txt.includes('carlyl') ||
+    txt.includes('honor') ||
+    txt.includes('kshatriya') ||
+    txt.includes('realpolitik') ||
+    txt.includes('decisionis') ||
+    txt.includes('unitarism')
+  ) {
+    return 'martialOxblood';
+  }
+
+  // Cosmopolitanism, World Federalism, Open Borders, Internationalism, UN
+  if (
+    txt.includes('cosmopol') ||
+    txt.includes('world') ||
+    txt.includes('global') ||
+    txt.includes('planetary') ||
+    txt.includes('open border') ||
+    txt.includes('open-border') ||
+    txt.includes('movement') ||
+    txt.includes('international') ||
+    txt.includes('supranational') ||
+    txt.includes('european') ||
+    txt.includes('esperant') ||
+    txt.includes('un-charter') ||
+    txt.includes('longterm') ||
+    txt.includes('mondialist')
+  ) {
+    return 'cosmopolitanSky';
+  }
+
+  // Technocracy, Cybernetics, Transhumanism, Futurism, AI, Space, Digital
+  if (
+    txt.includes('technocr') ||
+    txt.includes('cyber') ||
+    txt.includes('transhuman') ||
+    txt.includes('extrop') ||
+    txt.includes('singularit') ||
+    txt.includes('futur') ||
+    txt.includes('accelerat') ||
+    txt.includes('space') ||
+    txt.includes('seastead') ||
+    txt.includes('morpholog') ||
+    txt.includes('promethean') ||
+    txt.includes('digital') ||
+    txt.includes('liquid democracy') ||
+    txt.includes('open-protocol') ||
+    txt.includes('open science') ||
+    txt.includes('epistocr') ||
+    txt.includes('biotech') ||
+    txt.includes('longev') ||
+    txt.includes('mind-') ||
+    txt.includes('uplift') ||
+    txt.includes('automate') ||
+    txt.includes('silicon')
+  ) {
+    return 'technoCyan';
+  }
+
+  // Conservatism, Traditionalism, Particularism, Localism, Bioconservatism
+  if (
+    txt.includes('conserv') ||
+    txt.includes('tradition') ||
+    txt.includes('burke') ||
+    txt.includes('patriotic') ||
+    txt.includes('localism') ||
+    txt.includes('particular') ||
+    txt.includes('confucian') ||
+    txt.includes('heritage') ||
+    txt.includes('custom') ||
+    txt.includes('bioconserv') ||
+    txt.includes('autark') ||
+    txt.includes('civic-plural')
+  ) {
+    return 'conservativeNavy';
+  }
+
+  // Deontology, Kant, Natural Law, Moral Realism, Stoic, Thomism, Platonism, Idealism
+  if (
+    txt.includes('deontol') ||
+    txt.includes('kant') ||
+    txt.includes('jusnatural') ||
+    txt.includes('natural law') ||
+    txt.includes('natural-law') ||
+    txt.includes('natural rights') ||
+    txt.includes('natural-rights') ||
+    txt.includes('natural-right') ||
+    txt.includes('moral realism') ||
+    txt.includes('moral-realism') ||
+    txt.includes('moral procedural') ||
+    txt.includes('moral construct') ||
+    txt.includes('stoic') ||
+    txt.includes('thomist') ||
+    txt.includes('aquinas') ||
+    txt.includes('platon') ||
+    txt.includes('ideal') ||
+    txt.includes('dualism') ||
+    txt.includes('metaphys') ||
+    txt.includes('spinoz') ||
+    txt.includes('leibniz') ||
+    txt.includes('plotin') ||
+    txt.includes('hegel') ||
+    txt.includes('advaita') ||
+    txt.includes('panpsych') ||
+    txt.includes('foundational') ||
+    txt.includes('ethics of care') ||
+    txt.includes('care ethicism') ||
+    txt.includes('dignit') ||
+    txt.includes('dworkin') ||
+    txt.includes('universalism')
+  ) {
+    return 'philosophyIndigo';
+  }
+
+  // Utilitarianism, Consequentialism, Rationalism, Fallibilism, Empiricism, Physicalism
+  if (
+    txt.includes('utilit') ||
+    txt.includes('consequen') ||
+    txt.includes('bentham') ||
+    txt.includes('singer') ||
+    txt.includes('parfit') ||
+    txt.includes('sidgwick') ||
+    txt.includes('hare') ||
+    txt.includes('effective altru') ||
+    txt.includes('bayesian') ||
+    txt.includes('fallibil') ||
+    txt.includes('popper') ||
+    txt.includes('coherent') ||
+    txt.includes('rational') ||
+    txt.includes('physical') ||
+    txt.includes('scientific') ||
+    txt.includes('empirical') ||
+    txt.includes('quine') ||
+    txt.includes('kuhn') ||
+    txt.includes('lakatos') ||
+    txt.includes('peirce') ||
+    txt.includes('analytic') ||
+    txt.includes('dennett') ||
+    txt.includes('bunge') ||
+    txt.includes('humanis') ||
+    txt.includes('positiv')
+  ) {
+    return 'rationalTeal';
+  }
+
+  // Classical Liberalism, Constitutionalism, Republicanism, Democracy, Sortition
+  if (
+    txt.includes('liberal') ||
+    txt.includes('republic') ||
+    txt.includes('constitution') ||
+    txt.includes('democra') ||
+    txt.includes('sortit') ||
+    txt.includes('federal') ||
+    txt.includes('ordolib') ||
+    txt.includes('locke') ||
+    txt.includes('madison') ||
+    txt.includes('montesquieu') ||
+    txt.includes('cicero') ||
+    txt.includes('aristotel') ||
+    txt.includes('meritocr') ||
+    txt.includes('athen') ||
+    txt.includes('swiss') ||
+    txt.includes('canton') ||
+    txt.includes('pluralis')
+  ) {
+    return 'civicBlue';
+  }
+
+  // Final group-grounded fallback
+  switch (chapter) {
+    case 'Governance':
+      return 'civicBlue';
+    case 'Economy':
+      return 'libertarianGold';
+    case 'Society':
+      return 'socDemRose';
+    case 'Ethics':
+      return 'philosophyIndigo';
+    case 'Philosophy':
+      return 'ecologyGreen';
+  }
 }
 
-function buildUniqueColorRegistry(): {
+function buildCanonicalColorRegistry(): {
+  atomColors: Record<string, string>;
   valueColors: Record<string, string>;
   ideologyColors: Record<string, string>;
 } {
-  const used = new Set<string>();
-  for (const g of Object.values(GROUP_PALETTE)) {
-    used.add(g.color.toLowerCase());
-  }
-  for (const c of Object.values(AXIS_COLORS)) {
-    used.add(c.toLowerCase());
-  }
-  for (const p of Object.values(POLE_COLORS)) {
-    used.add(p.a.toLowerCase());
-    used.add(p.b.toLowerCase());
-  }
+  const resolveColor = (familyKey: string): string =>
+    TRADITION_COLORS[familyKey] ?? TRADITION_COLORS['civicBlue'];
 
-  const pickUniqueHex = (
-    baseHue: number,
-    index: number,
-    satCycle: readonly number[],
-    lightCycle: readonly number[],
-  ): string => {
-    let step = 0;
-    while (true) {
-      const h = baseHue + index * 137.508 + step * 11.3;
-      const s = satCycle[(index + step) % satCycle.length];
-      const l = lightCycle[(Math.floor(index / satCycle.length) + step) % lightCycle.length];
-      const hex = hslToHex(h, s, l).toLowerCase();
-      if (!used.has(hex)) {
-        used.add(hex);
-        return hex;
-      }
-      step += 1;
-    }
-  };
+  const atomColors: Record<string, string> = {};
+  for (const atom of ATOMS) {
+    const famKey = classifyHistoricalColorFamily(atom.id, atom.name, atom.chapter);
+    atomColors[atom.id] = resolveColor(famKey);
+  }
 
   const valueColors: Record<string, string> = {};
-  VALUE_RULES.forEach((rule, idx) => {
-    const seed = CORE_VALUE_SEEDS[rule.id]?.toLowerCase();
-    if (seed && !used.has(seed)) {
-      used.add(seed);
-      valueColors[rule.id] = seed;
-      return;
-    }
-    const anchor = CHAPTER_HUE_ANCHOR[rule.chapter];
-    valueColors[rule.id] = pickUniqueHex(
-      anchor + (idx % 5) * 9,
-      idx + 1,
-      [40, 46, 52, 58],
-      [34, 38, 42, 46],
-    );
-  });
+  for (const rule of VALUE_RULES) {
+    const famKey = classifyHistoricalColorFamily(rule.id, rule.name, rule.chapter);
+    valueColors[rule.id] = resolveColor(famKey);
+  }
 
   const ideologyColors: Record<string, string> = {};
-  IDEOLOGIES.forEach((ideology, idx) => {
-    const anchor = CHAPTER_HUE_ANCHOR[ideology.chapter];
-    ideologyColors[ideology.id] = pickUniqueHex(
-      anchor + (idx % 7) * 7.5,
-      idx + 1,
-      [36, 42, 48, 54, 60],
-      [31, 35, 39, 43, 47],
+  for (const ideology of IDEOLOGIES) {
+    if (ideology.nbvColorHex) {
+      ideologyColors[ideology.id] = ideology.nbvColorHex;
+      continue;
+    }
+    const famKey = classifyHistoricalColorFamily(
+      ideology.id,
+      ideology.name,
+      ideology.chapter,
+      ideology.family,
+      ideology.families,
     );
-  });
+    ideologyColors[ideology.id] = resolveColor(famKey);
+  }
 
-  return {valueColors, ideologyColors};
+  return {atomColors, valueColors, ideologyColors};
 }
 
-const REGISTRY = buildUniqueColorRegistry();
+const REGISTRY = buildCanonicalColorRegistry();
 
-/** 120 unique calm solid colors — one dedicated color per Value rule. */
+/** Canonical historically grounded Atom colors (shared colors allowed by tradition). */
+export const ATOM_COLORS: Readonly<Record<string, string>> = REGISTRY.atomColors;
+
+/** Canonical historically grounded Value colors (shared colors allowed by tradition). */
 export const VALUE_COLORS: Readonly<Record<string, string>> = REGISTRY.valueColors;
 
-/** 360 unique calm solid colors — one dedicated color per Ideology. */
+/** Canonical Ideology colors (preserves verbatim NeoBetterValues hex colors when present). */
 export const IDEOLOGY_COLORS: Readonly<Record<string, string>> = REGISTRY.ideologyColors;
 
 export const AXIS_ICON_MAP: Readonly<Record<AxisId, string>> = {
@@ -276,11 +663,11 @@ export const AXIS_ICON_MAP: Readonly<Record<AxisId, string>> = {
   embodiment: 'biotech',
 };
 
-export function getGroupColor(group: AxisChapter): string {
+export function getGroupColor(group: AxisGroup): string {
   return GROUP_PALETTE[group].color;
 }
 
-export function getGroupIcon(group: AxisChapter): string {
+export function getGroupIcon(group: AxisGroup): string {
   return GROUP_PALETTE[group].icon;
 }
 
@@ -292,10 +679,14 @@ export function getPoleColor(axisId: AxisId, side: 'a' | 'b'): string {
   return POLE_COLORS[axisId][side];
 }
 
+export function getAtomColor(atomId: string): string {
+  return ATOM_COLORS[atomId] ?? '#1d4ed8';
+}
+
 export function getValueColor(valueId: string): string {
-  return VALUE_COLORS[valueId] ?? '#366146';
+  return VALUE_COLORS[valueId] ?? '#047857';
 }
 
 export function getIdeologyColor(ideologyId: string): string {
-  return IDEOLOGY_COLORS[ideologyId] ?? '#245a73';
+  return IDEOLOGY_COLORS[ideologyId] ?? '#1d4ed8';
 }

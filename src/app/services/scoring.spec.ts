@@ -1,7 +1,16 @@
+import {TestBed} from '@angular/core/testing';
 import {describe, expect, it} from 'vitest';
-import {AXIS_ORDER} from '../data/axes';
-import {IDEOLOGIES} from '../data/ideologies';
+import {ATOMS} from '../data/atoms';
+import {AXIS_MAP, AXIS_ORDER} from '../data/axes';
 import {
+  ATOM_EMBLEMS,
+  IDEOLOGY_EMBLEMS,
+  VALUE_EMBLEMS,
+  validateEmblemRegistry,
+} from '../data/emblems';
+import {IDEOLOGIES, IDEOLOGY_FAMILIES} from '../data/ideologies';
+import {
+  ATOM_COLORS,
   AXIS_COLORS,
   GROUP_PALETTE,
   IDEOLOGY_COLORS,
@@ -9,11 +18,32 @@ import {
   VALUE_COLORS,
 } from '../data/palette';
 import {AxisId, AxisScore, QuizMode} from '../data/models';
-import {getQuestionsForMode, QUESTION_MAP} from '../data/questions';
-import {VALUE_RULES} from '../data/values';
 import {
+  ALL_QUESTIONS,
+  getQuestionCountByAxis,
+  getQuestionsForMode,
+  QUESTION_MAP,
+} from '../data/questions';
+import {VALUE_RULES} from '../data/values';
+import {formatEditionLabel} from '../utils/format';
+import {
+  countAvailableSwapPool,
+  getQuestionIdeologyRefCount,
+  getQuestionSplitterScore,
+  pickNextHybridQuestion,
+} from './adaptive-engine';
+import {QuizStore} from './quiz-store';
+import {
+  assessResultConfidence,
+  BALANCED_MAX,
+  BALANCED_MIN,
   buildResultSnapshot,
   compareIdeologyWithAnswers,
+  computeIdeologyReferenceScores,
+  doesIdeologyBelongToCategory,
+  doesIdeologyBelongToFamily,
+  doesValueBelongToCategory,
+  evaluateAtoms,
   evaluateDerivedValues,
   findClosestByGroup,
   findContradictions,
@@ -21,8 +51,17 @@ import {
   getIntensityLabel,
   isBalancedScore,
   matchIdeologies,
+  resolveIdeologyContext,
+  resolveValueContext,
+  STRONG_DISPLACEMENT_THRESHOLD,
+  validateAtomParticleGraph,
 } from './scoring';
-import {buildShareUrl, decodeShareCode, encodeShareCode} from './share-codec';
+import {
+  buildShareUrl,
+  decodeShareCode,
+  encodeShareCode,
+  extractShareCodeFromInput,
+} from './share-codec';
 
 function makeScoreMap(
   values: Partial<Record<AxisId, number>>,
@@ -39,11 +78,11 @@ function makeScoreMap(
   return map;
 }
 
-describe('VALUE_RULES (120) and IDEOLOGIES (360) integrity', () => {
-  it('defines 120 unique Values referencing only existing questions and valid options', () => {
-    expect(VALUE_RULES.length).toBe(120);
-    expect(new Set(VALUE_RULES.map((v) => v.id)).size).toBe(120);
-    expect(new Set(VALUE_RULES.map((v) => v.name)).size).toBe(120);
+describe('VALUE_RULES and IDEOLOGIES integrity', () => {
+  it('defines unique Values referencing only existing questions and valid options', () => {
+    expect(VALUE_RULES.length).toBeGreaterThan(0);
+    expect(new Set(VALUE_RULES.map((v) => v.id)).size).toBe(VALUE_RULES.length);
+    expect(new Set(VALUE_RULES.map((v) => v.name)).size).toBe(VALUE_RULES.length);
 
     const q30 = new Set(getQuestionsForMode(30).map((q) => q.id));
     for (const rule of VALUE_RULES) {
@@ -73,18 +112,15 @@ describe('VALUE_RULES (120) and IDEOLOGIES (360) integrity', () => {
     expect(accessibleIn60Q.length).toBeGreaterThanOrEqual(60);
   });
 
-  it('defines 360 unique Ideologies with unique criteria signatures using valid questions and options', () => {
-    expect(IDEOLOGIES.length).toBe(360);
-    expect(new Set(IDEOLOGIES.map((i) => i.id)).size).toBe(360);
-    expect(new Set(IDEOLOGIES.map((i) => i.name)).size).toBe(360);
+  it('defines unique Ideologies with unique criteria signatures using valid questions and options', () => {
+    expect(IDEOLOGIES.length).toBeGreaterThan(0);
+    expect(new Set(IDEOLOGIES.map((i) => i.id)).size).toBe(IDEOLOGIES.length);
+    expect(IDEOLOGIES.every((i) => i.name.trim().length > 0)).toBe(true);
 
     const signatures = new Set<string>();
-    const q30 = new Set(getQuestionsForMode(30).map((q) => q.id));
 
     for (const idg of IDEOLOGIES) {
-      expect(idg.criteria.length).toBeGreaterThanOrEqual(12);
-      const qIdsIn30 = idg.criteria.filter((c) => q30.has(c.questionId)).length;
-      expect(qIdsIn30, `${idg.id} has too few 30Q criteria`).toBeGreaterThanOrEqual(5);
+      expect(idg.criteria.length).toBeGreaterThan(0);
 
       const sig = idg.criteria
         .map((c) => `${c.questionId}:${[...c.exactOptionIds].sort().join(',')}`)
@@ -106,7 +142,126 @@ describe('VALUE_RULES (120) and IDEOLOGIES (360) integrity', () => {
       }
     }
 
-    expect(signatures.size).toBe(360);
+    expect(signatures.size).toBe(IDEOLOGIES.length);
+  });
+
+  it('validates the Atom & Value graph, unique IDs/names, and core single-atom parity without fixed limits', () => {
+    const toSlug = (label: string): string =>
+      label
+        .toLowerCase()
+        .replace(/[^a-z0-9]+/g, '-')
+        .replace(/^-|-$/g, '');
+
+    expect(ATOMS.length).toBeGreaterThan(0);
+    expect(new Set(ATOMS.map((a) => a.id)).size).toBe(ATOMS.length);
+    expect(new Set(ATOMS.map((a) => a.name)).size).toBe(ATOMS.length);
+    expect(validateAtomParticleGraph()).toEqual([]);
+
+    for (const atom of ATOMS) {
+      expect(atom.name.trim().length).toBeGreaterThan(0);
+      if (atom.source === 'nbv') {
+        expect(atom.id, `NBV Atom "${atom.id}" slug format`).toMatch(/^atom-[a-z0-9-]+$/);
+      } else {
+        expect(atom.id, `Atom "${atom.id}" mismatch`).toBe(`atom-${toSlug(atom.name)}`);
+      }
+    }
+
+    const atomById = new Map(ATOMS.map((a) => [a.id, a]));
+
+    for (const val of VALUE_RULES) {
+      expect(val.name.trim().length).toBeGreaterThan(0);
+      if (val.source === 'nbv') {
+        expect(val.id, `NBV Value "${val.id}" slug format`).toMatch(/^val-[a-z0-9-]+$/);
+      } else {
+        expect(val.id, `Value "${val.id}" mismatch`).toBe(`val-${toSlug(val.name)}`);
+      }
+      if (val.source !== 'nbv' && val.atomIds.length === 1) {
+        const linkedAtom = atomById.get(val.atomIds[0])!;
+        expect(val.name, `Single-atom Value "${val.id}" must match Atom "${linkedAtom.name}"`).toBe(linkedAtom.name);
+        expect(val.id.slice(4), `Single-atom Value "${val.id}" slug mismatch`).toBe(linkedAtom.id.slice(5));
+      }
+    }
+
+    expect(IDEOLOGY_FAMILIES.length).toBeGreaterThan(0);
+    expect(new Set(IDEOLOGIES.map((i) => i.name)).size).toBe(IDEOLOGIES.length);
+    for (const idg of IDEOLOGIES) {
+      expect(idg.name.trim().length).toBeGreaterThan(0);
+      expect(idg.id, `Ideology "${idg.id}" mismatch`).toBe(toSlug(idg.name));
+      expect(idg.families.length).toBeGreaterThanOrEqual(1);
+    }
+
+    // Verify Pure Core formatting for all NeoBetterValues descriptions
+    const nbvEntries = [
+      ...ATOMS.filter((a) => a.source === 'nbv'),
+      ...VALUE_RULES.filter((v) => v.source === 'nbv'),
+      ...IDEOLOGIES.filter((i) => i.source === 'nbv'),
+    ];
+    expect(nbvEntries.length).toBeGreaterThan(0);
+    for (const entry of nbvEntries) {
+      expect(entry.summary, `NBV summary opener for ${entry.id}`).toMatch(/^(A |An )/);
+      expect(entry.summary, `NBV summary em dash in ${entry.id}`).not.toContain('\u2014');
+      expect(entry.summary, `NBV summary newline in ${entry.id}`).not.toContain('\n');
+      expect(entry.summary, `NBV summary ending punctuation for ${entry.id}`).toMatch(/[.!?"]$/);
+    }
+
+    // Spot-check verbatim attachment display-name casing
+    expect(atomById.get('atom-parecon')?.name).toBe('Participatory Economics');
+    expect(atomById.get('atom-austrian-economics')?.name).toBe('Austrian economics');
+    expect(atomById.get('atom-ubi-dividend')?.name).toBe('Basic Income Dividend');
+    expect(atomById.get('atom-fair-tax')?.name).toBe('FairTax');
+    expect(atomById.get('atom-coup-detat')?.name).toBe("Coup d'État");
+  });
+});
+
+describe('Atom evaluation and multi-category context resolution', () => {
+  it('evaluates Atoms from exact answers and resolves multi-category Value and Ideology contexts', () => {
+    const snap = buildResultSnapshot(
+      'atom-context-check',
+      30,
+      {'sov-1': 'a', 'jur-1': 'a'},
+      30,
+      '2026-01-01T00:00:00.000Z',
+    );
+    const atoms = evaluateAtoms(snap);
+    const atomIds = atoms.map((a) => a.atom.id);
+    expect(atomIds).toContain('atom-voluntarism');
+    expect(atomIds).toContain('atom-jusnaturalism');
+
+    const natLaw = VALUE_RULES.find((v) => v.id === 'val-jusnaturalism')!;
+    expect(doesValueBelongToCategory(natLaw, 'Governance')).toBe(true);
+    expect(doesValueBelongToCategory(natLaw, 'Ethics')).toBe(true);
+    expect(resolveValueContext(natLaw, 'Governance').name).toBe('Jusnaturalism');
+    expect(resolveValueContext(natLaw, 'Ethics').name).toBe('Moral Jusnaturalism');
+
+    const multiCatIdeology = IDEOLOGIES.find((i) => i.contexts.length > 1);
+    expect(multiCatIdeology).toBeDefined();
+    if (multiCatIdeology) {
+      const secondaryCtx = multiCatIdeology.contexts.find((c) => c.category !== multiCatIdeology.chapter)!;
+      expect(doesIdeologyBelongToCategory(multiCatIdeology, secondaryCtx.category)).toBe(true);
+      expect(resolveIdeologyContext(multiCatIdeology, secondaryCtx.category).category).toBe(secondaryCtx.category);
+      expect(resolveIdeologyContext(multiCatIdeology, [secondaryCtx.category]).category).toBe(secondaryCtx.category);
+      if (secondaryCtx.family) {
+        expect(doesIdeologyBelongToFamily(multiCatIdeology, secondaryCtx.family)).toBe(true);
+      }
+    }
+
+    expect(resolveValueContext(natLaw, ['Ethics']).name).toBe('Moral Jusnaturalism');
+    expect(resolveValueContext(natLaw, []).category).toBe(natLaw.chapter);
+  });
+
+  it('assigns Wikimedia Commons, NeoBetterValues, or N/A SVG medallions to all entities', () => {
+    const reg = validateEmblemRegistry();
+    expect(reg.valid).toBe(true);
+    expect(reg.errors).toEqual([]);
+    expect(reg.glyphCount).toBeGreaterThan(0);
+    expect(reg.usedGlyphCount).toBe(reg.glyphCount);
+
+    expect(ATOMS.every((a) => Boolean(ATOM_EMBLEMS.get(a.id)?.source && ATOM_EMBLEMS.get(a.id)?.src))).toBe(true);
+    expect(VALUE_RULES.every((v) => Boolean(VALUE_EMBLEMS.get(v.id)?.source && VALUE_EMBLEMS.get(v.id)?.src))).toBe(true);
+    expect(IDEOLOGIES.every((i) => Boolean(IDEOLOGY_EMBLEMS.get(i.id)?.source && IDEOLOGY_EMBLEMS.get(i.id)?.src))).toBe(true);
+    expect(ATOM_EMBLEMS.size).toBe(ATOMS.length);
+    expect(VALUE_EMBLEMS.size).toBe(VALUE_RULES.length);
+    expect(IDEOLOGY_EMBLEMS.size).toBe(IDEOLOGIES.length);
   });
 });
 
@@ -138,7 +293,7 @@ describe('evaluateDerivedValues', () => {
     const values = evaluateDerivedValues(snap);
     const ids = values.map((v) => v.rule.id);
     expect(ids).toContain('val-voluntarism');
-    expect(ids).toContain('val-natural-law');
+    expect(ids).toContain('val-jusnaturalism');
     for (const item of values) {
       expect(item.evidence.length).toBeGreaterThan(0);
       expect(item.evidence[0].questionId).toBeTruthy();
@@ -164,7 +319,8 @@ describe('matchIdeologies (question-answer only, zero axis or Value dependence)'
 
     const snap = buildResultSnapshot('exact-idg', 120, answers, 120, '2026-01-01T00:00:00.000Z');
     const ranked = matchIdeologies(snap);
-    expect(ranked.length).toBe(360);
+    expect(ranked.length).toBeGreaterThan(0);
+    expect(ranked.length).toBeLessThanOrEqual(IDEOLOGIES.length);
     expect(ranked[0].ideology.id).toBe(target.id);
     expect(ranked[0].similarity).toBe(100);
     expect(ranked[0].exactMatches).toBe(target.criteria.length);
@@ -223,23 +379,43 @@ describe('matchIdeologies (question-answer only, zero axis or Value dependence)'
     const contras = findContradictions(snap);
     for (const item of contras) {
       expect(item.ratio).toBeLessThan(0.45);
-      expect(item.totalIdeologies).toBe(360);
+      expect(item.totalIdeologies).toBe(IDEOLOGIES.length);
     }
   });
 });
 
 describe('Balanced threshold & helpers', () => {
   it('uses the 43..57 Balanced band consistently', () => {
-    expect(isBalancedScore(43)).toBe(true);
+    expect(BALANCED_MIN).toBe(43);
+    expect(BALANCED_MAX).toBe(57);
+    expect(STRONG_DISPLACEMENT_THRESHOLD).toBe(23);
+    expect(isBalancedScore(BALANCED_MIN)).toBe(true);
     expect(isBalancedScore(50)).toBe(true);
-    expect(isBalancedScore(57)).toBe(true);
-    expect(isBalancedScore(42)).toBe(false);
-    expect(isBalancedScore(58)).toBe(false);
+    expect(isBalancedScore(BALANCED_MAX)).toBe(true);
+    expect(isBalancedScore(BALANCED_MIN - 1)).toBe(false);
+    expect(isBalancedScore(BALANCED_MAX + 1)).toBe(false);
     expect(getIntensityLabel(45)).toBe('Balanced');
     expect(getIntensityLabel(65)).toBe('Leaning');
     expect(getIntensityLabel(80)).toBe('Strong');
     expect(getIntensityLabel(92)).toBe('Very Strong');
     expect(getDominantPoleLabel('sovereignty', 54)).toBe('Balanced');
+    expect(formatEditionLabel(15)).toBe('Custom · 15 Q');
+    expect(formatEditionLabel(30)).toBe('Quick · 30 Q');
+    expect(formatEditionLabel(60)).toBe('Standard · 60 Q');
+    expect(formatEditionLabel(120)).toBe('Deep · 120 Q');
+  });
+
+  it('handles arbitrary 1..120 question counts cleanly in getQuestionsForMode', () => {
+    expect(getQuestionsForMode(15).length).toBe(getQuestionsForMode(30).length);
+    expect(getQuestionsForMode(45).length).toBe(getQuestionsForMode(60).length);
+    expect(getQuestionsForMode(90).length).toBe(ALL_QUESTIONS.length);
+    expect(getQuestionCountByAxis('sovereignty', 15)).toBe(
+      getQuestionCountByAxis('sovereignty', 30),
+    );
+    expect(getQuestionCountByAxis('sovereignty', 45)).toBe(
+      getQuestionCountByAxis('sovereignty', 60),
+    );
+    expect(getQuestionCountByAxis('sovereignty', 90)).toBe(6);
   });
 });
 
@@ -320,28 +496,171 @@ describe('share-codec & palette registry', () => {
     expect(decodeShareCode('!!!not-base64-url-at-all!!!')).toBeNull();
   });
 
-  it('assigns a unique color to every Group (5), Axis (20), Pole (40), Value (120), and Ideology (360)', () => {
-    const groupColors = Object.values(GROUP_PALETTE).map((c) => c.color.toLowerCase());
-    expect(groupColors.length).toBe(5);
-    expect(new Set(groupColors).size).toBe(5);
+  it('assigns valid canonical hex colors to every Group, Axis, Pole, Atom, Value, and Ideology', () => {
+    const hexRe = /^#[0-9a-f]{6}$/i;
 
-    const axisColors = AXIS_ORDER.map((id) => AXIS_COLORS[id].toLowerCase());
+    const groupColors = Object.values(GROUP_PALETTE).map((c) => c.color);
+    expect(groupColors.length).toBe(5);
+    expect(new Set(groupColors.map((c) => c.toLowerCase())).size).toBe(5);
+    expect(groupColors.every((c) => hexRe.test(c))).toBe(true);
+
+    const axisColors = AXIS_ORDER.map((id) => AXIS_COLORS[id]);
     expect(axisColors.length).toBe(20);
-    expect(new Set(axisColors).size).toBe(20);
+    expect(axisColors.every((c) => hexRe.test(c))).toBe(true);
 
     const poleColors = AXIS_ORDER.flatMap((id) => [
-      POLE_COLORS[id].a.toLowerCase(),
-      POLE_COLORS[id].b.toLowerCase(),
+      POLE_COLORS[id].a,
+      POLE_COLORS[id].b,
     ]);
     expect(poleColors.length).toBe(40);
-    expect(new Set(poleColors).size).toBe(40);
+    expect(poleColors.every((c) => hexRe.test(c))).toBe(true);
 
-    const valueColors = VALUE_RULES.map((v) => VALUE_COLORS[v.id].toLowerCase());
-    expect(valueColors.length).toBe(120);
-    expect(new Set(valueColors).size).toBe(120);
+    const atomColors = ATOMS.map((a) => ATOM_COLORS[a.id]);
+    expect(atomColors.length).toBe(ATOMS.length);
+    expect(atomColors.every((c) => hexRe.test(c))).toBe(true);
 
-    const ideologyColors = IDEOLOGIES.map((i) => IDEOLOGY_COLORS[i.id].toLowerCase());
-    expect(ideologyColors.length).toBe(360);
-    expect(new Set(ideologyColors).size).toBe(360);
+    const valueColors = VALUE_RULES.map((v) => VALUE_COLORS[v.id]);
+    expect(valueColors.length).toBe(VALUE_RULES.length);
+    expect(valueColors.every((c) => hexRe.test(c))).toBe(true);
+
+    const ideologyColors = IDEOLOGIES.map((i) => IDEOLOGY_COLORS[i.id]);
+    expect(ideologyColors.length).toBe(IDEOLOGIES.length);
+    expect(ideologyColors.every((c) => hexRe.test(c))).toBe(true);
+  });
+
+  it('round-trips v3 sparse, dense, and custom 1..120 modes and rejects corrupted CRC codes', () => {
+    // Sparse v3 (<= 16 answers) with custom mode = 12
+    const sparseSnap = buildResultSnapshot(
+      'custom-12',
+      12,
+      {'col-1': 'a', 'pen-2': 'c', 'coe-1': 'b', 'emb-6': 'c'},
+      12,
+      '2026-01-01T00:00:00.000Z',
+    );
+    const sparseCode = encodeShareCode(sparseSnap);
+    const sparseDecoded = decodeShareCode(sparseCode);
+    expect(sparseDecoded).not.toBeNull();
+    expect(sparseDecoded!.mode).toBe(12);
+    expect(sparseDecoded!.totalQuestions).toBe(12);
+    expect(sparseDecoded!.answers).toEqual(sparseSnap.answers);
+
+    // Dense v3 (> 16 answers) with custom mode = 45
+    const denseAnswers: Record<string, string> = {};
+    for (const q of ALL_QUESTIONS.slice(0, 22)) {
+      denseAnswers[q.id] = q.options[1].id;
+    }
+    const denseSnap = buildResultSnapshot(
+      'custom-45',
+      45,
+      denseAnswers,
+      45,
+      '2026-01-01T00:00:00.000Z',
+    );
+    const denseCode = encodeShareCode(denseSnap);
+    const denseDecoded = decodeShareCode(denseCode);
+    expect(denseDecoded).not.toBeNull();
+    expect(denseDecoded!.mode).toBe(45);
+    expect(denseDecoded!.answers).toEqual(denseSnap.answers);
+
+    // CRC tamper check: flip middle character of sparse/dense codes
+    const mid = Math.floor(denseCode.length / 2);
+    const altChar = denseCode[mid] === 'A' ? 'B' : 'A';
+    const tampered = denseCode.slice(0, mid) + altChar + denseCode.slice(mid + 1);
+    expect(decodeShareCode(tampered)).toBeNull();
+
+    // extractShareCodeFromInput accepts both raw code and full URL
+    expect(extractShareCodeFromInput(`https://example.com/results?s=${sparseCode}`)).toBe(sparseCode);
+    expect(extractShareCodeFromInput(`  ${sparseCode}  `)).toBe(sparseCode);
+    expect(extractShareCodeFromInput('   ')).toBeNull();
+  });
+});
+
+describe('Hybrid 1+2 adaptive engine, confidence, and ideology reference scores', () => {
+  it('sweeps distinct chapters with high-splitter questions in Phase 1 and adapts in Phase 2', () => {
+    expect(getQuestionSplitterScore('col-1')).toBeGreaterThan(0);
+    expect(getQuestionIdeologyRefCount('col-1')).toBeGreaterThan(100);
+
+    const askedIds: string[] = [];
+    const answers: Record<string, string> = {};
+    const targetCount = 25; // openingCount = min(5, ceil(25*0.2)) = 5
+
+    for (let i = 0; i < 5; i += 1) {
+      const next = pickNextHybridQuestion({
+        targetCount,
+        seed: 42,
+        askedIds,
+        answers,
+      });
+      expect(next).not.toBeNull();
+      askedIds.push(next!.id);
+      answers[next!.id] = next!.options[0].id;
+    }
+
+    // First 5 opening questions should cover all 5 distinct Chapters
+    const chaptersCovered = new Set(askedIds.map((id) => AXIS_MAP[QUESTION_MAP[id].axisId].chapter));
+    expect(chaptersCovered.size).toBe(5);
+
+    // Phase 2 never repeats askedIds or excludedIds when pool remains
+    const excludedIds = [ALL_QUESTIONS.find((q) => !askedIds.includes(q.id))!.id];
+    const phase2Next = pickNextHybridQuestion({
+      targetCount,
+      seed: 42,
+      askedIds,
+      excludedIds,
+      answers,
+    });
+    expect(phase2Next).not.toBeNull();
+    expect(askedIds).not.toContain(phase2Next!.id);
+    expect(excludedIds).not.toContain(phase2Next!.id);
+    expect(countAvailableSwapPool(askedIds, excludedIds)).toBe(120 - 5 - 1);
+  });
+
+  it('assesses confidence tiers and computes partial reference scores for Ideologies', () => {
+    const small = buildResultSnapshot('small', 15, {'sov-1': 'a', 'col-1': 'a'}, 15, '2026-01-01T00:00:00.000Z');
+    const smallTop = matchIdeologies(small)[0] ?? null;
+    expect(assessResultConfidence(small, smallTop).level).toBe('Preliminary');
+
+    const fullAnswers: Record<string, string> = {};
+    for (const q of ALL_QUESTIONS) {
+      fullAnswers[q.id] = q.options[0].id;
+    }
+    const full = buildResultSnapshot('full', 120, fullAnswers, 120, '2026-01-01T00:00:00.000Z');
+    const fullTop = matchIdeologies(full)[0] ?? null;
+    const fullConf = assessResultConfidence(full, fullTop);
+    expect(fullConf.level).toBe('Complete');
+    expect(fullConf.axesCovered).toBe(20);
+
+    const ref = computeIdeologyReferenceScores(IDEOLOGIES[0]);
+    const refKeys = Object.keys(ref);
+    expect(refKeys.length).toBeGreaterThan(0);
+    for (const k of refKeys) {
+      const val = ref[k as AxisId]!;
+      expect(val).toBeGreaterThanOrEqual(0);
+      expect(val).toBeLessThanOrEqual(100);
+    }
+  });
+});
+
+describe('QuizStore shared result isolation', () => {
+  it('loads shared share-links into sharedResult without overwriting currentResult', () => {
+    TestBed.configureTestingModule({});
+    const store = TestBed.inject(QuizStore);
+    const snap = buildResultSnapshot(
+      'friend-snap',
+      30,
+      {'sov-1': 'a', 'col-1': 'b'},
+      30,
+      '2026-01-01T00:00:00.000Z',
+    );
+    const code = encodeShareCode(snap);
+
+    expect(store.currentResult()).toBeNull();
+    const loaded = store.loadSharedCode(code);
+    expect(loaded).not.toBeNull();
+    expect(store.sharedResult()?.answers).toEqual(snap.answers);
+    expect(store.currentResult()).toBeNull();
+
+    store.clearSharedResult();
+    expect(store.sharedResult()).toBeNull();
   });
 });

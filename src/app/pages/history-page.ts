@@ -2,14 +2,17 @@ import {ChangeDetectionStrategy, Component, computed, inject, signal} from '@ang
 import {Router, RouterLink} from '@angular/router';
 import {MatIconModule} from '@angular/material/icon';
 import {BipolarLedger} from '../components/bipolar-ledger';
+import {EmblemIcon} from '../components/emblem-icon';
 import {DeckSlide, HorizontalDeck} from '../components/horizontal-deck';
-import {CATEGORY_COLORS, getIdeologyColor} from '../data/palette';
+import {getIdeologyEmblem} from '../data/emblems';
+import {CATEGORY_COLORS, DEFAULT_FALLBACK_INK, getIdeologyColor} from '../data/palette';
 import {QuizStore} from '../services/quiz-store';
 import {matchIdeologies} from '../services/scoring';
+import {formatDateTime} from '../utils/format';
 
 @Component({
   selector: 'app-history-page',
-  imports: [RouterLink, MatIconModule, HorizontalDeck, DeckSlide, BipolarLedger],
+  imports: [RouterLink, MatIconModule, HorizontalDeck, DeckSlide, BipolarLedger, EmblemIcon],
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <!-- Minimal B&W Header Band -->
@@ -27,7 +30,7 @@ import {matchIdeologies} from '../services/scoring';
         @if (store.history().length > 0) {
           <button
             type="button"
-            class="inline-flex items-center gap-1.5 h-9 px-3.5 rounded-xl border border-hairline bg-paper text-xs font-display font-semibold text-ink hover:bg-sand transition-colors cursor-pointer whitespace-nowrap"
+            class="nha-btn nha-btn-sm nha-btn-secondary"
             (click)="confirmClear.set(true)"
           >
             <mat-icon translate="no" class="notranslate text-[16px]! w-4! h-4! leading-4!">delete_sweep</mat-icon>
@@ -40,16 +43,16 @@ import {matchIdeologies} from '../services/scoring';
     @if (runs().length === 0) {
       <div class="max-w-[1200px] mx-auto px-5 sm:px-6 py-10 sm:py-14">
         <section class="nha-card rounded-2xl py-16 px-6 text-center">
-          <div class="w-12 h-12 rounded-xl bg-sand border border-hairline text-ink mx-auto flex items-center justify-center mb-4">
+          <div class="w-12 h-12 rounded-xl bg-sand text-ink mx-auto flex items-center justify-center mb-4">
             <mat-icon translate="no" class="notranslate text-[24px]! w-6! h-6! leading-6!">history</mat-icon>
           </div>
           <h2 class="font-display text-2xl font-bold text-ink">Your history is empty</h2>
           <p class="mt-2 text-sm text-ink-muted max-w-md mx-auto leading-relaxed">
-            Finish a 30-, 60-, or 120-question test and your saved results will appear here.
+            Finish any custom 1–120 question test and your saved results will appear here.
           </p>
           <a
             routerLink="/"
-            class="mt-7 inline-flex items-center gap-2 h-11 px-6 rounded-xl bg-brand text-brand-ink text-sm font-semibold hover:opacity-90 transition-opacity"
+            class="mt-7 nha-btn nha-btn-primary-neutral px-6 h-11"
           >
             <mat-icon translate="no" class="notranslate text-[18px]! w-[18px]! h-[18px]! leading-[18px]!">edit_note</mat-icon>
             <span>Start Your First Test</span>
@@ -73,14 +76,14 @@ import {matchIdeologies} from '../services/scoring';
                 <div class="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
                   <button
                     type="button"
-                    class="h-9 px-4 rounded-xl bg-pole-b text-white text-xs font-semibold hover:opacity-90 transition-opacity cursor-pointer"
+                    class="nha-btn nha-btn-sm bg-danger text-white hover:opacity-90"
                     (click)="clearAll()"
                   >
                     Confirm Delete All
                   </button>
                   <button
                     type="button"
-                    class="h-9 px-4 rounded-xl border border-hairline bg-paper text-ink text-xs font-medium hover:bg-sand transition-colors cursor-pointer"
+                    class="nha-btn nha-btn-sm nha-btn-secondary"
                     (click)="confirmClear.set(false)"
                   >
                     Cancel
@@ -95,15 +98,32 @@ import {matchIdeologies} from '../services/scoring';
                   <div class="w-1 shrink-0" [style.background-color]="run.accent" aria-hidden="true"></div>
                   <div class="flex-1 p-4 sm:p-5 flex flex-wrap items-center justify-between gap-4 min-w-0">
                     <div class="flex items-center gap-3.5 min-w-0">
-                      <span
-                        class="w-11 h-11 rounded-xl flex items-center justify-center text-white font-display font-bold text-xs tabular-nums shrink-0"
-                        [style.background-color]="run.accent"
-                      >
-                        {{ run.similarity }}%
-                      </span>
+                      @if (run.emblem; as emb) {
+                        <div class="w-11 h-11 rounded-full flex items-center justify-center shrink-0">
+                          <app-emblem-icon
+                            [emblem]="emb"
+                            [size]="44"
+                            [titleText]="emb.title + ' (' + emb.origin + ')'"
+                          />
+                        </div>
+                      } @else {
+                        <span
+                          class="w-11 h-11 rounded-xl flex items-center justify-center text-white font-display font-bold text-xs tabular-nums shrink-0"
+                          [style.background-color]="run.accent"
+                        >
+                          {{ run.similarity }}%
+                        </span>
+                      }
                       <div class="min-w-0">
-                        <div class="font-display text-base sm:text-lg font-bold text-ink truncate">
-                          {{ run.topTradition }}
+                        <div class="flex flex-wrap items-baseline gap-2 min-w-0">
+                          <span class="font-display text-base sm:text-lg font-bold text-ink truncate">
+                            {{ run.topIdeologyName }}
+                          </span>
+                          @if (run.emblem) {
+                            <span class="font-display text-xs font-bold tabular-nums nha-tint-text" [style.--c]="run.accent">
+                              {{ run.similarity }}%
+                            </span>
+                          }
                         </div>
                         <div class="text-xs text-ink-muted tabular-nums mt-0.5">
                           {{ run.mode }} Q · {{ run.answeredCount }}/{{ run.totalQuestions }} answered · avg. lean {{ run.meanDisplacement.toFixed(1) }} · {{ run.dateLabel }}
@@ -115,20 +135,20 @@ import {matchIdeologies} from '../services/scoring';
                       @if (runs().length >= 2) {
                         <button
                           type="button"
-                          class="h-9 px-3 text-xs font-display font-semibold rounded-lg border transition-colors whitespace-nowrap cursor-pointer"
+                          class="nha-btn nha-btn-sm"
                           [class]="primaryId() === run.id
-                            ? 'bg-pole-a text-white border-pole-a'
-                            : 'bg-canvas text-ink-muted border-hairline hover:text-ink hover:bg-sand'"
+                            ? 'bg-pole-a text-white'
+                            : 'nha-btn-secondary'"
                           (click)="setPrimary(run.id)"
                         >
                           Set Run A
                         </button>
                         <button
                           type="button"
-                          class="h-9 px-3 text-xs font-display font-semibold rounded-lg border transition-colors whitespace-nowrap cursor-pointer"
+                          class="nha-btn nha-btn-sm"
                           [class]="compareId() === run.id
-                            ? 'bg-pole-b text-white border-pole-b'
-                            : 'bg-canvas text-ink-muted border-hairline hover:text-ink hover:bg-sand'"
+                            ? 'bg-pole-b text-white'
+                            : 'nha-btn-secondary'"
                           (click)="setCompare(run.id)"
                         >
                           Set Run B
@@ -137,7 +157,7 @@ import {matchIdeologies} from '../services/scoring';
 
                       <button
                         type="button"
-                        class="inline-flex items-center gap-1 h-9 px-3.5 border border-hairline bg-paper text-xs font-display font-semibold text-ink hover:bg-sand rounded-lg transition-colors whitespace-nowrap cursor-pointer"
+                        class="nha-btn nha-btn-sm nha-btn-secondary"
                         (click)="openRun(run.id)"
                       >
                         <mat-icon translate="no" class="notranslate text-[15px]! w-[15px]! h-[15px]! leading-[15px]!">open_in_new</mat-icon>
@@ -146,7 +166,7 @@ import {matchIdeologies} from '../services/scoring';
 
                       <button
                         type="button"
-                        class="inline-flex items-center justify-center w-9 h-9 rounded-lg border border-hairline bg-paper text-ink-faint hover:text-pole-b hover:border-pole-b/40 transition-colors cursor-pointer"
+                        class="inline-flex items-center justify-center w-9 h-9 rounded-xl bg-sand text-ink-faint hover:text-danger hover:bg-danger-soft transition-colors cursor-pointer"
                         [attr.aria-label]="'Delete ' + run.mode + '-question run from ' + run.dateLabel"
                         (click)="deleteRun(run.id)"
                       >
@@ -162,7 +182,7 @@ import {matchIdeologies} from '../services/scoring';
               <div class="pt-2 flex justify-end">
                 <button
                   type="button"
-                  class="inline-flex items-center gap-2 h-10 px-5 rounded-xl bg-brand text-brand-ink text-sm font-semibold hover:opacity-90 transition-opacity cursor-pointer"
+                  class="nha-btn nha-btn-primary-neutral"
                   (click)="activeSlide.set(1)"
                 >
                   <span>Compare Run A &amp; Run B</span>
@@ -215,16 +235,11 @@ export class HistoryPage {
       const top = matchIdeologies(snapshot)[0];
       return {
         ...snapshot,
-        topTradition: top ? top.ideology.name : 'Custom Synthesis',
+        topIdeologyName: top ? top.ideology.name : 'No Match Yet',
+        emblem: top ? getIdeologyEmblem(top.ideology.id) : null,
         similarity: top ? top.similarity : 0,
-        accent: top ? getIdeologyColor(top.ideology.id) : '#111111',
-        dateLabel: new Date(snapshot.completedAt).toLocaleString('en-US', {
-          year: 'numeric',
-          month: 'short',
-          day: 'numeric',
-          hour: '2-digit',
-          minute: '2-digit',
-        }),
+        accent: top ? getIdeologyColor(top.ideology.id) : DEFAULT_FALLBACK_INK,
+        dateLabel: formatDateTime(snapshot.completedAt),
       };
     }),
   );

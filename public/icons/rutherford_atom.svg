@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" xmlns:xlink="http://www.w3.org/1999/xlink" viewBox="0 0 264.58333 264.58333" width="264.58333" height="264.58333">
+  <circle cx="132.29167" cy="132.29167" r="125.37917" fill="#143d6b"/>
+  <svg x="40.29167" y="40.29167" width="184" height="184" viewBox="-12 -12 624 624">
+    <g fill="none" stroke="#ffffff" stroke-linecap="round" stroke-linejoin="round" stroke-width="14">
+      <ellipse cx="300" cy="300" rx="81.46" ry="288.5"/>
+      <ellipse transform="rotate(-23.13)" cx="158" cy="393.7" rx="152.2" ry="288.5"/>
+      <ellipse transform="rotate(44.4)" cx="424.2" cy="4.428" rx="82.47" ry="288.5"/>
+      <ellipse transform="rotate(90)" cx="300" cy="-300" rx="82.47" ry="288.5"/>
+      <ellipse transform="rotate(68.89)" cx="387.9" cy="-171.9" rx="151.2" ry="288.5"/>
+      <circle cx="300" cy="300" r="288"/>
+    </g>
+    <circle cx="300" cy="300" r="36" fill="#38bdf8"/>
+    <circle id="a" cx="548.3" cy="445.9" r="24" fill="#facc15"/>
+    <use transform="translate(-189.1 52.26)" xlink:href="#a"/>
+    <use transform="translate(-445.5 -85.7)" xlink:href="#a"/>
+    <use transform="translate(-363.5 -141)" xlink:href="#a"/>
+    <use transform="translate(-419.8 -335.4)" xlink:href="#a"/>
+    <use transform="translate(-237.4 -307.6)" xlink:href="#a"/>
+  </svg>
+  <circle cx="132.29167" cy="132.29167" r="125.37917" fill="none" stroke="#38bdf8" stroke-width="5.29167"/>
+</svg>

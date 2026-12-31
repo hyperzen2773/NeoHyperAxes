@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 264.58333 264.58333" width="264.58333" height="264.58333">
+  <defs>
+    <clipPath id="nbv-clip">
+      <circle cx="132.29167" cy="132.29167" r="125.37917"/>
+    </clipPath>
+  </defs>
+  <g clip-path="url(#nbv-clip)">
+    <svg x="0" y="0" width="264.58333" height="264.58333" viewBox="0 0 3 2" preserveAspectRatio="xMidYMid slice">
+      <path d="m0 0h3v2H0" fill="#d62828"/>
+      <path d="m3 0v2H0" fill="#18181b"/>
+    </svg>
+  </g>
+  <circle cx="132.29167" cy="132.29167" r="125.37917" fill="none" stroke="#ffffff" stroke-width="5.29167"/>
+</svg>

@@ -1,6 +1,16 @@
-import {AXES, AXIS_CHAPTERS} from '../data/axes';
+import {ATOMS, ATOM_MAP} from '../data/atoms';
+import {AXES, AXIS_GROUPS} from '../data/axes';
+import {IDEOLOGIES} from '../data/ideologies';
+import {VALUE_RULES} from '../data/values';
+import {
+  EmblemSpec,
+  getAtomEmblem,
+  getIdeologyEmblem,
+  getValueEmblem,
+} from '../data/emblems';
 import {
   AXIS_ICON_MAP,
+  getAtomColor,
   getAxisColor,
   getGroupColor,
   getGroupIcon,
@@ -9,17 +19,19 @@ import {
   getValueColor,
 } from '../data/palette';
 import {
-  AxisChapter,
   AxisDef,
+  AxisGroup,
   DerivedValueMatch,
   IdeologyMatch,
   ResultSnapshot,
 } from '../data/models';
+import {formatDateShort, formatEditionLabel} from '../utils/format';
 import {ThemeMode} from './theme';
 import {
   computeSummaryMetrics,
   getIntensityLabel,
   isBalancedScore,
+  STRONG_DISPLACEMENT_THRESHOLD,
 } from './scoring';
 
 interface CardThemePalette {
@@ -41,36 +53,36 @@ interface CardThemePalette {
 
 const LIGHT_PALETTE: CardThemePalette = {
   mode: 'light',
-  canvas: '#F4F4F5',
+  canvas: '#F4F4F6',
   paper: '#FFFFFF',
-  surface: '#FAFAFB',
-  track: '#E9E9EC',
-  hairline: '#E2E2E4',
-  divider: '#EFEFF1',
-  ink: '#111111',
-  muted: '#58585E',
-  faint: '#76767C',
-  unanswered: '#C8C8CE',
-  barBorder: 'rgba(17,17,17,0.08)',
-  centerTick: 'rgba(17,17,17,0.28)',
-  valuesAccent: '#366146',
+  surface: '#F6F7F9',
+  track: '#E6E8EE',
+  hairline: '#E2E4E9',
+  divider: '#ECEDF2',
+  ink: '#0F1014',
+  muted: '#555862',
+  faint: '#727682',
+  unanswered: '#C4C8D4',
+  barBorder: 'rgba(15,16,20,0.08)',
+  centerTick: 'rgba(15,16,20,0.3)',
+  valuesAccent: '#047857',
 };
 
 const DARK_PALETTE: CardThemePalette = {
   mode: 'dark',
-  canvas: '#0A0A0B',
-  paper: '#161618',
-  surface: '#1D1D21',
-  track: '#25252B',
-  hairline: '#2A2A2F',
-  divider: '#232328',
-  ink: '#F4F4F5',
-  muted: '#A1A1AA',
-  faint: '#7A7A85',
-  unanswered: '#3A3A42',
-  barBorder: 'rgba(255,255,255,0.12)',
-  centerTick: 'rgba(255,255,255,0.38)',
-  valuesAccent: '#78AD8C',
+  canvas: '#0B0C10',
+  paper: '#14161C',
+  surface: '#1B1E27',
+  track: '#232632',
+  hairline: '#292D38',
+  divider: '#222631',
+  ink: '#F4F5F7',
+  muted: '#9AA0AD',
+  faint: '#6F7685',
+  unanswered: '#373C4A',
+  barBorder: 'rgba(255,255,255,0.14)',
+  centerTick: 'rgba(255,255,255,0.45)',
+  valuesAccent: '#34D399',
 };
 
 const FONT_DISPLAY = '"Plus Jakarta Sans", system-ui, -apple-system, sans-serif';
@@ -95,16 +107,43 @@ interface CardContext {
   readonly avgLean: number;
   readonly strongCount: number;
   readonly groupedAxes: readonly {
-    readonly chapter: AxisChapter;
+    readonly chapter: AxisGroup;
     readonly axes: readonly AxisDef[];
   }[];
+  readonly emblemImages: ReadonlyMap<string, HTMLImageElement>;
+}
+
+async function loadEmblemImages(srcs: readonly string[]): Promise<Map<string, HTMLImageElement>> {
+  const map = new Map<string, HTMLImageElement>();
+  if (typeof Image === 'undefined') return map;
+  const uniqueSrcs = [...new Set(srcs.filter(Boolean))];
+  await Promise.allSettled(
+    uniqueSrcs.map(
+      (src) =>
+        new Promise<void>((resolve) => {
+          const img = new Image();
+          img.crossOrigin = 'anonymous';
+          img.onload = () => {
+            map.set(src, img);
+            resolve();
+          };
+          img.onerror = () => {
+            resolve();
+          };
+          // Timeout fallback so card export never hangs if an image fails to load
+          setTimeout(() => resolve(), 800);
+          img.src = src;
+        }),
+    ),
+  );
+  return map;
 }
 
 /**
  * Generates and downloads two compact 12Axes-inspired NeoHyperAxes PNG result
  * cards simultaneously, matching the user's active theme (`light` or `dark`):
- *   1. Portrait  1080 × 1920 (9:16 — story / mobile / Discord / Reddit)
- *   2. Landscape 1920 × 1080 (16:9 — desktop / X / banner)
+ *   1. Portrait  1080 x 1920 (9:16, story / mobile / Discord / Reddit)
+ *   2. Landscape 1920 x 1080 (16:9, desktop / X / banner)
  *
  * Preserves all 20 axes (with unique Group/Axis/Pole colors and vector icons)
  * plus answer-derived Value names, icons, and unique colors, without long prose.
@@ -120,14 +159,43 @@ export async function downloadProfileCardPng(
   }
 
   try {
-    if (document.fonts?.ready) {
+    if (document.fonts) {
+      await Promise.allSettled([
+        document.fonts.load('500 14px "Plus Jakarta Sans"'),
+        document.fonts.load('600 14px "Plus Jakarta Sans"'),
+        document.fonts.load('700 14px "Plus Jakarta Sans"'),
+        document.fonts.load('800 36px "Plus Jakarta Sans"'),
+        document.fonts.load('400 12px "DM Sans"'),
+        document.fonts.load('500 12px "DM Sans"'),
+        document.fonts.load('600 13px "DM Sans"'),
+        document.fonts.load('700 13px "DM Sans"'),
+        document.fonts.load('400 12px "IBM Plex Mono"'),
+        document.fonts.load('500 12px "IBM Plex Mono"'),
+        document.fonts.load('600 13px "IBM Plex Mono"'),
+      ]);
       await document.fonts.ready;
     }
   } catch {
     // Continue with system fallback fonts if webfont loading fails.
   }
 
-  const cardCtx = buildCardContext(snapshot, ideologies, values, themeMode);
+  const emblemSrcs: string[] = [];
+  const topMatch = ideologies[0];
+  if (topMatch) {
+    emblemSrcs.push(getIdeologyEmblem(topMatch.ideology.id).src);
+    for (const atomId of topMatch.ideology.atomIds) {
+      emblemSrcs.push(getAtomEmblem(atomId).src);
+    }
+  }
+  for (const runner of ideologies.slice(1, 4)) {
+    emblemSrcs.push(getIdeologyEmblem(runner.ideology.id).src);
+  }
+  for (const val of values) {
+    emblemSrcs.push(getValueEmblem(val.rule.id).src);
+  }
+  const emblemImages = await loadEmblemImages(emblemSrcs);
+
+  const cardCtx = buildCardContext(snapshot, ideologies, values, themeMode, emblemImages);
   const portraitCanvas = renderPortraitCard(cardCtx);
   const landscapeCanvas = renderLandscapeCard(cardCtx);
 
@@ -148,6 +216,7 @@ function buildCardContext(
   ideologies: readonly IdeologyMatch[],
   values: readonly DerivedValueMatch[],
   themeMode: ThemeMode,
+  emblemImages: ReadonlyMap<string, HTMLImageElement>,
 ): CardContext {
   const palette = themeMode === 'dark' ? DARK_PALETTE : LIGHT_PALETTE;
   const topMatch = ideologies[0];
@@ -162,18 +231,10 @@ function buildCardContext(
     (a) => !isBalancedScore(snapshot.scores[a.id].score) && snapshot.scores[a.id].score > 50,
   ).length;
 
-  const editionLabel =
-    snapshot.mode === 30
-      ? 'QUICK · 30 Q'
-      : snapshot.mode === 60
-        ? 'STANDARD · 60 Q'
-        : 'DEEP · 120 Q';
+  const editionLabel = formatEditionLabel(snapshot.mode).toUpperCase();
+  const dateLabel = formatDateShort(snapshot.completedAt).toUpperCase();
 
-  const dateLabel = new Date(snapshot.completedAt)
-    .toLocaleDateString('en-US', {year: 'numeric', month: 'short', day: 'numeric'})
-    .toUpperCase();
-
-  const groupedAxes = AXIS_CHAPTERS.map((chapter) => ({
+  const groupedAxes = AXIS_GROUPS.map((chapter) => ({
     chapter,
     axes: AXES.filter((a) => a.chapter === chapter),
   }));
@@ -200,14 +261,261 @@ function buildCardContext(
     avgLean: metrics.meanDisplacement,
     strongCount: metrics.strongAxisCount,
     groupedAxes,
+    emblemImages,
   };
 }
 
 function readableAccent(hex: string, mode: ThemeMode): string {
-  return mode === 'dark' ? mixWithWhite(hex, 0.36) : hex;
+  return mode === 'dark' ? mixWithWhite(hex, 0.28) : hex;
 }
 
-// ── Portrait 1080 × 1920 ────────────────────────────────────────────────────
+function mixHex(hex1: string, hex2: string, weight: number): string {
+  const c1 = hex1.replace('#', '');
+  const c2 = hex2.replace('#', '');
+  if (c1.length !== 6 || c2.length !== 6) return hex1;
+  const r1 = parseInt(c1.slice(0, 2), 16);
+  const g1 = parseInt(c1.slice(2, 4), 16);
+  const b1 = parseInt(c1.slice(4, 6), 16);
+  const r2 = parseInt(c2.slice(0, 2), 16);
+  const g2 = parseInt(c2.slice(2, 4), 16);
+  const b2 = parseInt(c2.slice(4, 6), 16);
+  const mr = Math.round(r1 * (1 - weight) + r2 * weight);
+  const mg = Math.round(g1 * (1 - weight) + g2 * weight);
+  const mb = Math.round(b1 * (1 - weight) + b2 * weight);
+  return `#${mr.toString(16).padStart(2, '0')}${mg.toString(16).padStart(2, '0')}${mb.toString(16).padStart(2, '0')}`;
+}
+
+function tintOnPaper(hex: string, paperHex: string, colorShare: number): string {
+  return mixHex(paperHex, hex, colorShare);
+}
+
+function softenColor(hex: string, mode: ThemeMode, weight = 0.2): string {
+  const target = mode === 'dark' ? '#1E212B' : '#E8EAF0';
+  return mixHex(hex, target, weight);
+}
+
+function drawHeroAtomChips(
+  ctx: CanvasRenderingContext2D,
+  atomIds: readonly string[],
+  x: number,
+  y: number,
+  maxW: number,
+  palette: CardThemePalette,
+  emblemImages: ReadonlyMap<string, HTMLImageElement>,
+): void {
+  let curX = x;
+  const chipH = 20;
+  const chipR = 5.5;
+  const iconSize = 14;
+  const iconPad = 3;
+
+  ctx.save();
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+
+  for (const atomId of atomIds.slice(0, 6)) {
+    const atom = ATOM_MAP[atomId];
+    const atomName = atom?.name ?? atomId;
+    const aColor = getAtomColor(atomId);
+    const aTextColor = readableAccent(aColor, palette.mode);
+    ctx.font = `600 10px ${FONT_DISPLAY}`;
+    const textW = ctx.measureText(atomName).width;
+    const textXOffset = iconPad + iconSize + 5;
+    const chipW = textXOffset + textW + 7;
+    if (curX + chipW > x + maxW) break;
+
+    roundRect(ctx, curX, y, chipW, chipH, chipR);
+    ctx.fillStyle = tintOnPaper(aColor, palette.paper, palette.mode === 'dark' ? 0.24 : 0.12);
+    ctx.fill();
+
+    const bx = curX + iconPad;
+    const by = y + (chipH - iconSize) / 2;
+    drawMedallionBadge(ctx, getAtomEmblem(atomId), bx + iconSize / 2, by + iconSize / 2, iconSize, aColor, emblemImages);
+
+    ctx.fillStyle = aTextColor;
+    ctx.fillText(atomName, curX + textXOffset, y + chipH / 2 + 0.5);
+
+    curX += chipW + 5;
+  }
+  ctx.restore();
+}
+
+/**
+ * Shared Band 1 Hero Header rendered identically in Portrait and Landscape
+ * so both PNG exports share one unmistakable visual identity.
+ */
+function drawSharedHero(
+  ctx: CanvasRenderingContext2D,
+  width: number,
+  headerH: number,
+  padX: number,
+  data: CardContext,
+  layout: 'portrait' | 'landscape',
+): void {
+  const p = data.palette;
+  const contentW = width - padX * 2;
+  const isPortrait = layout === 'portrait';
+
+  ctx.fillStyle = p.paper;
+  ctx.fillRect(0, 0, width, headerH);
+
+  // Vibrant subtle corner wash tied to top Ideology accent
+  const wash = ctx.createLinearGradient(0, 0, width * 0.72, headerH);
+  wash.addColorStop(0, tintOnPaper(data.accent, p.paper, p.mode === 'dark' ? 0.22 : 0.1));
+  wash.addColorStop(0.55, tintOnPaper(data.accent, p.paper, p.mode === 'dark' ? 0.06 : 0.025));
+  wash.addColorStop(1, p.paper);
+  ctx.fillStyle = wash;
+  ctx.fillRect(0, 0, width, headerH);
+
+  // Top vivid accent stripe + bottom hairline
+  ctx.fillStyle = data.accent;
+  ctx.fillRect(0, 0, width, 5);
+  ctx.fillStyle = p.hairline;
+  ctx.fillRect(0, headerH - 1, width, 1);
+
+  ctx.fillStyle = p.faint;
+  ctx.font = `500 11px ${FONT_MONO}`;
+  ctx.fillText(`NEOHYPERAXES  ·  ${data.editionLabel}`, padX, 24);
+  ctx.textAlign = 'right';
+  ctx.fillText(data.dateLabel, width - padX, 24);
+  ctx.textAlign = 'left';
+
+  const topBox = isPortrait ? 56 : 52;
+  const topY = isPortrait ? 38 : 34;
+  const textX = padX + topBox + 14;
+  const scoreReserve = isPortrait ? 190 : 230;
+  const textMaxW = contentW - topBox - 14 - scoreReserve;
+
+  if (data.topMatch) {
+    drawMedallionBadge(
+      ctx,
+      getIdeologyEmblem(data.topMatch.ideology.id),
+      padX + topBox / 2,
+      topY + topBox / 2,
+      topBox,
+      data.accent,
+      data.emblemImages,
+    );
+
+    fitText(
+      ctx,
+      data.topMatch.ideology.name,
+      textX,
+      topY + (isPortrait ? 27 : 26),
+      textMaxW,
+      isPortrait ? 34 : 36,
+      '800',
+      FONT_DISPLAY,
+      p.ink,
+    );
+
+    ctx.fillStyle = p.muted;
+    ctx.font = `500 12.5px ${FONT_BODY}`;
+    const metaLine = `${data.topMatch.ideology.family}  ·  ${data.topMatch.exactMatches}/${data.topMatch.evaluatedQuestions} exact Q  ·  ${data.plottedCount}/20 axes  ·  ${data.values.length} Values`;
+    ctx.fillText(truncateText(ctx, metaLine, textMaxW), textX, topY + (isPortrait ? 49 : 46));
+
+    if (data.topMatch.ideology.summary) {
+      ctx.fillStyle = p.faint;
+      ctx.font = `400 11.5px ${FONT_BODY}`;
+      ctx.fillText(
+        truncateText(ctx, data.topMatch.ideology.summary, textMaxW),
+        textX,
+        topY + (isPortrait ? 68 : 64),
+      );
+    }
+
+    drawHeroAtomChips(
+      ctx,
+      data.topMatch.ideology.atomIds,
+      textX,
+      topY + (isPortrait ? 78 : 73),
+      textMaxW,
+      p,
+      data.emblemImages,
+    );
+
+    ctx.textAlign = 'right';
+    ctx.fillStyle = data.accentText;
+    ctx.font = `800 ${isPortrait ? 48 : 52}px ${FONT_DISPLAY}`;
+    ctx.fillText(`${data.topMatch.similarity}%`, width - padX, topY + 42);
+    ctx.fillStyle = p.muted;
+    ctx.font = `600 10.5px ${FONT_MONO}`;
+    ctx.fillText('MATCH', width - padX, topY + 61);
+    ctx.textAlign = 'left';
+  } else {
+    fitText(
+      ctx,
+      'No Match Yet',
+      padX,
+      topY + 34,
+      contentW - scoreReserve,
+      36,
+      '800',
+      FONT_DISPLAY,
+      p.ink,
+    );
+  }
+
+  // Identical horizontal Runner-Up bar inside Hero bottom
+  const runnerDividerY = headerH - 46;
+  ctx.fillStyle = p.divider;
+  ctx.fillRect(padX, runnerDividerY, contentW, 1);
+
+  if (data.runners.length > 0) {
+    const slotW = contentW / data.runners.length;
+    const rowCenterY = runnerDividerY + 23;
+    ctx.save();
+    ctx.textBaseline = 'middle';
+    data.runners.forEach((m, idx) => {
+      const rx = padX + idx * slotW;
+      const pColor = getIdeologyColor(m.ideology.id);
+      const pTextColor = readableAccent(pColor, p.mode);
+
+      if (idx > 0) {
+        ctx.fillStyle = p.divider;
+        ctx.fillRect(rx - 10, runnerDividerY + 9, 1, 28);
+      }
+
+      const bSize = 24;
+      drawMedallionBadge(
+        ctx,
+        getIdeologyEmblem(m.ideology.id),
+        rx + bSize / 2,
+        rowCenterY,
+        bSize,
+        pColor,
+        data.emblemImages,
+      );
+
+      ctx.textAlign = 'left';
+      ctx.fillStyle = p.faint;
+      ctx.font = `600 11px ${FONT_MONO}`;
+      ctx.fillText(`#${idx + 2}`, rx + 28, rowCenterY + 0.5);
+
+      ctx.fillStyle = p.ink;
+      ctx.font = `600 12.5px ${FONT_DISPLAY}`;
+      const rightPad = idx < data.runners.length - 1 ? 22 : 0;
+      const pctText = `${m.similarity}%`;
+      ctx.font = `600 12.5px ${FONT_MONO}`;
+      const pctW = ctx.measureText(pctText).width;
+      ctx.font = `600 12.5px ${FONT_DISPLAY}`;
+      const nameMaxW = Math.max(40, slotW - 50 - pctW - rightPad - 12);
+      ctx.fillText(truncateText(ctx, m.ideology.name, nameMaxW), rx + 50, rowCenterY + 0.5);
+
+      ctx.textAlign = 'right';
+      ctx.fillStyle = pTextColor;
+      ctx.font = `600 12.5px ${FONT_MONO}`;
+      ctx.fillText(pctText, rx + slotW - rightPad, rowCenterY + 0.5);
+    });
+    ctx.restore();
+  } else {
+    ctx.fillStyle = p.faint;
+    ctx.font = `500 11.5px ${FONT_MONO}`;
+    ctx.fillText(`${data.plottedCount}/20 AXES RECORDED`, padX, runnerDividerY + 27);
+  }
+}
+
+// ── Portrait 1080 × 1920 (Unified 4-Band Layout) ────────────────────────────
 
 function renderPortraitCard(data: CardContext): HTMLCanvasElement {
   const width = 1080;
@@ -215,127 +523,35 @@ function renderPortraitCard(data: CardContext): HTMLCanvasElement {
   const {canvas, ctx} = createCanvas(width, height);
   const p = data.palette;
 
-  const padX = 44;
+  const padX = 36;
   const contentW = width - padX * 2;
 
   ctx.fillStyle = p.canvas;
   ctx.fillRect(0, 0, width, height);
 
-  // Header (0..198)
-  const headerH = 198;
-  ctx.fillStyle = p.paper;
-  ctx.fillRect(0, 0, width, headerH);
-  ctx.fillStyle = p.hairline;
-  ctx.fillRect(0, headerH - 1, width, 1);
-  ctx.fillStyle = data.accent;
-  ctx.fillRect(0, 0, width, 6);
+  // Band 1: Hero Header (0..198)
+  drawSharedHero(ctx, width, 198, padX, data, 'portrait');
 
-  ctx.fillStyle = p.faint;
-  ctx.font = `500 12px ${FONT_MONO}`;
-  ctx.fillText(`NEOHYPERAXES  ·  ${data.editionLabel}`, padX, 34);
-  ctx.textAlign = 'right';
-  ctx.fillText(data.dateLabel, width - padX, 34);
-  ctx.textAlign = 'left';
-
-  ctx.fillStyle = p.muted;
-  ctx.font = `700 11px ${FONT_DISPLAY}`;
-  ctx.fillText('CLOSEST IDEOLOGY MATCH', padX, 62);
-
-  fitText(
-    ctx,
-    data.topMatch ? data.topMatch.ideology.name : 'No Match Yet',
-    padX,
-    104,
-    contentW - 210,
-    42,
-    '800',
-    FONT_DISPLAY,
-    p.ink,
-  );
-
-  if (data.topMatch) {
-    ctx.fillStyle = data.accent;
-    ctx.beginPath();
-    ctx.arc(padX + 4.5, 128, 4.5, 0, Math.PI * 2);
-    ctx.fill();
-
-    ctx.fillStyle = p.muted;
-    ctx.font = `500 14px ${FONT_BODY}`;
-    ctx.fillText(
-      `${data.topMatch.ideology.family}  ·  ${data.topMatch.exactMatches}/${data.topMatch.evaluatedQuestions} exact Q  ·  ${data.values.length} Values`,
-      padX + 16,
-      133,
-    );
-
-    ctx.textAlign = 'right';
-    ctx.fillStyle = data.accentText;
-    ctx.font = `800 54px ${FONT_DISPLAY}`;
-    ctx.fillText(`${data.topMatch.similarity}%`, width - padX, 108);
-    ctx.fillStyle = p.muted;
-    ctx.font = `600 11px ${FONT_MONO}`;
-    ctx.fillText('MATCH', width - padX, 130);
-    ctx.textAlign = 'left';
-  }
-
-  // Compact Runner-Up bar inside header bottom
-  ctx.fillStyle = p.divider;
-  ctx.fillRect(padX, 148, contentW, 1);
-
-  if (data.runners.length > 0) {
-    const slotW = contentW / data.runners.length;
-    data.runners.forEach((m, idx) => {
-      const rx = padX + idx * slotW;
-      const pColor = getIdeologyColor(m.ideology.id);
-      const pTextColor = readableAccent(pColor, p.mode);
-      if (idx > 0) {
-        ctx.fillStyle = p.divider;
-        ctx.fillRect(rx - 10, 160, 1, 24);
-      }
-      ctx.fillStyle = pColor;
-      ctx.beginPath();
-      ctx.arc(rx + 5, 173, 4, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = p.faint;
-      ctx.font = `600 11px ${FONT_MONO}`;
-      ctx.fillText(`#${idx + 2}`, rx + 15, 177);
-
-      ctx.fillStyle = p.ink;
-      ctx.font = `600 12.5px ${FONT_DISPLAY}`;
-      ctx.fillText(truncateText(ctx, m.ideology.name, slotW - 98), rx + 36, 177);
-
-      ctx.textAlign = 'right';
-      ctx.fillStyle = pTextColor;
-      ctx.font = `700 12.5px ${FONT_MONO}`;
-      ctx.fillText(`${m.similarity}%`, rx + slotW - 20, 177);
-      ctx.textAlign = 'left';
-    });
-  } else {
-    ctx.fillStyle = p.faint;
-    ctx.font = `500 12px ${FONT_MONO}`;
-    ctx.fillText(`${data.plottedCount}/20 AXES RECORDED`, padX, 177);
-  }
-
-  // 5 Group cards (2×2 axes per card) — y: 216..1472
-  let y = 216;
-  const groupCardH = 240;
-  const groupGap = 14;
+  // Band 2: 5 Group cards (2×2 compressed axes, keeping all 5 groups, 20 axes, 40 poles) : y 208..960
+  let y = 208;
+  const groupCardH = 144;
+  const groupGap = 8;
 
   for (const group of data.groupedAxes) {
     drawGroupCardGrid2x2(ctx, padX, y, contentW, groupCardH, group.chapter, group.axes, data);
     y += groupCardH + groupGap;
   }
 
-  // Values card — y: 1490..1842
-  drawValuesCard(ctx, padX, 1490, contentW, 352, data, 'portrait');
+  // Band 3: Full-width lossless Values card organized by the 5 groups : y 968..1872 (904px tall)
+  drawValuesCard(ctx, padX, 968, contentW, 904, data, 'portrait');
 
-  // Footer — y: 1860..1920
-  drawFooter(ctx, width, 1860, padX, data, false);
+  // Band 4: Footer : y 1880..1920
+  drawFooter(ctx, width, 1880, padX, data);
 
   return canvas;
 }
 
-// ── Landscape 1920 × 1080 ───────────────────────────────────────────────────
+// ── Landscape 1920 × 1080 (Left Vertical Axes Sidebar + Right Values Flow) ──
 
 function renderLandscapeCard(data: CardContext): HTMLCanvasElement {
   const width = 1920;
@@ -343,136 +559,35 @@ function renderLandscapeCard(data: CardContext): HTMLCanvasElement {
   const {canvas, ctx} = createCanvas(width, height);
   const p = data.palette;
 
-  const padX = 48;
+  const padX = 36;
   const contentW = width - padX * 2;
+  const headerH = 178;
+  const bodyY = 186;
+  const bodyH = 848;
+  const sidebarW = 416;
+  const panelGap = 12;
 
   ctx.fillStyle = p.canvas;
   ctx.fillRect(0, 0, width, height);
 
-  // Header (0..152)
-  const headerH = 152;
-  ctx.fillStyle = p.paper;
-  ctx.fillRect(0, 0, width, headerH);
-  ctx.fillStyle = p.hairline;
-  ctx.fillRect(0, headerH - 1, width, 1);
-  ctx.fillStyle = data.accent;
-  ctx.fillRect(0, 0, width, 6);
+  // Band 1: Identical Hero Header (0..178)
+  drawSharedHero(ctx, width, headerH, padX, data, 'landscape');
 
-  ctx.fillStyle = p.faint;
-  ctx.font = `500 12px ${FONT_MONO}`;
-  ctx.fillText(`NEOHYPERAXES  ·  ${data.editionLabel}  ·  ${data.dateLabel}`, padX, 34);
+  // Band 2 LEFT: Compact vertical sidebar with all 5 Groups, 20 Axes, and 40 Poles
+  drawGroupsSidebar(ctx, padX, bodyY, sidebarW, bodyH, data);
 
-  fitText(
-    ctx,
-    data.topMatch ? data.topMatch.ideology.name : 'No Match Yet',
-    padX,
-    92,
-    920,
-    48,
-    '800',
-    FONT_DISPLAY,
-    p.ink,
-  );
+  // Band 2 RIGHT: Remaining area dedicated strictly to Values flowing left-to-right
+  const valuesX = padX + sidebarW + panelGap;
+  const valuesW = contentW - sidebarW - panelGap;
+  drawValuesCard(ctx, valuesX, bodyY, valuesW, bodyH, data, 'landscape');
 
-  if (data.topMatch) {
-    ctx.fillStyle = data.accent;
-    ctx.beginPath();
-    ctx.arc(padX + 5, 121, 5, 0, Math.PI * 2);
-    ctx.fill();
-    ctx.fillStyle = p.muted;
-    ctx.font = `500 15px ${FONT_BODY}`;
-    ctx.fillText(
-      `${data.topMatch.ideology.family}  ·  ${data.topMatch.exactMatches}/${data.topMatch.evaluatedQuestions} exact Q  ·  ${data.plottedCount}/20 axes  ·  ${data.values.length} Values`,
-      padX + 18,
-      126,
-    );
-  }
-
-  // Center-right Runner-Ups (#2–#4)
-  if (data.runners.length > 0) {
-    const rx = 1040;
-    const rw = 570;
-    ctx.fillStyle = p.hairline;
-    ctx.fillRect(rx - 28, 28, 1, 96);
-
-    ctx.fillStyle = p.faint;
-    ctx.font = `600 10.5px ${FONT_MONO}`;
-    ctx.fillText('NEXT CLOSEST IDEOLOGIES', rx, 34);
-
-    data.runners.forEach((m, idx) => {
-      const ry = 60 + idx * 29;
-      const pColor = getIdeologyColor(m.ideology.id);
-      const pTextColor = readableAccent(pColor, p.mode);
-
-      ctx.fillStyle = pColor;
-      ctx.beginPath();
-      ctx.arc(rx + 5, ry - 4, 4, 0, Math.PI * 2);
-      ctx.fill();
-
-      ctx.fillStyle = p.faint;
-      ctx.font = `600 11.5px ${FONT_MONO}`;
-      ctx.fillText(`#${idx + 2}`, rx + 16, ry);
-
-      ctx.fillStyle = p.ink;
-      ctx.font = `600 14px ${FONT_DISPLAY}`;
-      ctx.fillText(truncateText(ctx, m.ideology.name, rw - 110), rx + 40, ry);
-
-      ctx.textAlign = 'right';
-      ctx.fillStyle = pTextColor;
-      ctx.font = `700 14px ${FONT_MONO}`;
-      ctx.fillText(`${m.similarity}%`, rx + rw, ry);
-      ctx.textAlign = 'left';
-    });
-  }
-
-  // Far right primary match score
-  if (data.topMatch) {
-    ctx.fillStyle = p.hairline;
-    ctx.fillRect(1642, 28, 1, 96);
-
-    ctx.textAlign = 'right';
-    ctx.fillStyle = data.accentText;
-    ctx.font = `800 62px ${FONT_DISPLAY}`;
-    ctx.fillText(`${data.topMatch.similarity}%`, width - padX, 94);
-    ctx.fillStyle = p.muted;
-    ctx.font = `600 12px ${FONT_MONO}`;
-    ctx.fillText('MATCH', width - padX, 122);
-    ctx.textAlign = 'left';
-  }
-
-  // 3 × 2 grid: 5 Group cards + 1 Values card (y: 172..1018)
-  const colGap = 22;
-  const rowGap = 22;
-  const cardW = (contentW - colGap * 2) / 3;
-  const cardH = 412;
-  const startY = 172;
-
-  data.groupedAxes.forEach((group, idx) => {
-    const col = idx % 3;
-    const row = Math.floor(idx / 3);
-    const gx = padX + col * (cardW + colGap);
-    const gy = startY + row * (cardH + rowGap);
-    drawGroupCardStacked(ctx, gx, gy, cardW, cardH, group.chapter, group.axes, data);
-  });
-
-  // Slot 6: Values card
-  drawValuesCard(
-    ctx,
-    padX + 2 * (cardW + colGap),
-    startY + cardH + rowGap,
-    cardW,
-    cardH,
-    data,
-    'landscape',
-  );
-
-  // Footer (y: 1030..1080)
-  drawFooter(ctx, width, 1030, padX, data, true);
+  // Band 3: Footer : y 1042..1080
+  drawFooter(ctx, width, 1042, padX, data);
 
   return canvas;
 }
 
-// ── Shared Group & Axis Renderers ───────────────────────────────────────────
+// ── Shared Group & Compressed Axis Renderers ────────────────────────────────
 
 function drawGroupHeader(
   ctx: CanvasRenderingContext2D,
@@ -480,32 +595,47 @@ function drawGroupHeader(
   y: number,
   w: number,
   h: number,
-  chapter: AxisChapter,
+  chapter: AxisGroup,
   palette: CardThemePalette,
 ): void {
   const gColor = getGroupColor(chapter);
   const gTextColor = readableAccent(gColor, palette.mode);
-  const badgeSize = 22;
-  roundRect(ctx, x + 18, y + (h - badgeSize) / 2, badgeSize, badgeSize, 6);
+  const compact = h <= 22;
+  const padX = compact ? 10 : 12;
+  const badgeSize = compact ? 14 : 18;
+  const iconSize = compact ? 9 : 11;
+
+  ctx.save();
+  const gCx = x + padX + badgeSize / 2;
+  const gCy = y + h / 2;
+  const gR = badgeSize / 2;
+  ctx.beginPath();
+  ctx.arc(gCx, gCy, gR, 0, Math.PI * 2);
   ctx.fillStyle = gColor;
   ctx.fill();
+  ctx.lineWidth = Math.max(0.75, badgeSize * 0.06);
+  ctx.strokeStyle = palette.paper;
+  ctx.stroke();
   drawVectorIcon(
     ctx,
     getGroupIcon(chapter),
-    x + 18 + badgeSize / 2,
-    y + h / 2,
-    13,
+    gCx,
+    gCy,
+    iconSize,
     '#FFFFFF',
   );
 
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
   ctx.fillStyle = gTextColor;
-  ctx.font = `800 12.5px ${FONT_DISPLAY}`;
-  ctx.fillText(chapter.toUpperCase(), x + 48, y + h / 2 + 4.5);
+  ctx.font = `800 ${compact ? 10 : 11}px ${FONT_DISPLAY}`;
+  ctx.fillText(chapter.toUpperCase(), x + padX + badgeSize + 6, y + h / 2 + 0.5);
 
   ctx.fillStyle = palette.hairline;
-  ctx.fillRect(x + 18, y + h - 1, w - 36, 1);
+  ctx.fillRect(x + padX, y + h - 1, w - padX * 2, 1);
   ctx.fillStyle = gColor;
-  ctx.fillRect(x + 18, y + h - 2, 76, 2);
+  ctx.fillRect(x + padX, y + h - 2, Math.min(compact ? 52 : 64, w - padX * 2), 2);
+  ctx.restore();
 }
 
 function drawGroupCardGrid2x2(
@@ -514,59 +644,72 @@ function drawGroupCardGrid2x2(
   y: number,
   w: number,
   h: number,
-  chapter: AxisChapter,
+  chapter: AxisGroup,
   axes: readonly AxisDef[],
   data: CardContext,
 ): void {
   const p = data.palette;
   drawCard(ctx, x, y, w, h, p.paper, p.hairline);
-  const headerH = 38;
+  const headerH = 28;
   drawGroupHeader(ctx, x, y, w, headerH, chapter, p);
 
-  const padInner = 20;
-  const colGap = 24;
-  const rowGap = 10;
+  const padInner = 12;
+  const colGap = 16;
+  const rowGap = 4;
   const cellW = (w - padInner * 2 - colGap) / 2;
-  const cellH = (h - headerH - 24 - rowGap) / 2;
+  const cellH = (h - headerH - 12 - rowGap) / 2;
 
   axes.forEach((axis, idx) => {
     const col = idx % 2;
     const row = Math.floor(idx / 2);
     const ax = x + padInner + col * (cellW + colGap);
-    const ay = y + headerH + 12 + row * (cellH + rowGap);
-    drawAxisCell(ctx, ax, ay, cellW, cellH, axis, data, 28);
+    const ay = y + headerH + 6 + row * (cellH + rowGap);
+    drawAxisCell(ctx, ax, ay, cellW, cellH, axis, data, 19);
   });
 }
 
-function drawGroupCardStacked(
+function drawGroupsSidebar(
   ctx: CanvasRenderingContext2D,
   x: number,
   y: number,
   w: number,
   h: number,
-  chapter: AxisChapter,
-  axes: readonly AxisDef[],
   data: CardContext,
 ): void {
   const p = data.palette;
   drawCard(ctx, x, y, w, h, p.paper, p.hairline);
-  const headerH = 42;
-  drawGroupHeader(ctx, x, y, w, headerH, chapter, p);
 
-  const padInner = 20;
-  const rowGap = 10;
+  const padTop = 3;
+  const padBottom = 4;
+  const groupGap = 4;
+  const groupCount = data.groupedAxes.length;
+  const sectionH = (h - padTop - padBottom - groupGap * (groupCount - 1)) / groupCount;
+  const headerH = 20;
+  const padInner = 10;
   const cellW = w - padInner * 2;
-  const cellH = (h - headerH - 24 - rowGap * 3) / 4;
+  const rowGap = 2;
 
-  axes.forEach((axis, idx) => {
-    const ay = y + headerH + 12 + idx * (cellH + rowGap);
-    drawAxisCell(ctx, x + padInner, ay, cellW, cellH, axis, data, 26);
+  data.groupedAxes.forEach((group, gIdx) => {
+    const sy = y + padTop + gIdx * (sectionH + groupGap);
+    if (gIdx > 0) {
+      ctx.fillStyle = p.divider;
+      ctx.fillRect(x + padInner, sy - 2, cellW, 1);
+    }
+    drawGroupHeader(ctx, x, sy, w, headerH, group.chapter, p);
+
+    const topOffset = 3;
+    const cellH = (sectionH - headerH - topOffset - rowGap * (group.axes.length - 1)) / group.axes.length;
+    group.axes.forEach((axis, idx) => {
+      const ay = sy + headerH + topOffset + idx * (cellH + rowGap);
+      drawAxisCell(ctx, x + padInner, ay, cellW, cellH, axis, data, 12.5);
+    });
   });
 }
 
 /**
- * Compact 12Axes-style bipolar split bar cell with crisp axis vector icon,
- * opposing unique Pole A & B colors, white split percentages, and concise labels.
+ * Compressed 3-row bipolar split bar cell preserving every axis icon, axis name,
+ * winning status/intensity chip, dual-color split bar with white percentages,
+ * and both opposing Pole terms with vibrant Light and Dark contrast.
  */
 function drawAxisCell(
   ctx: CanvasRenderingContext2D,
@@ -579,70 +722,152 @@ function drawAxisCell(
   barH: number,
 ): void {
   const p = data.palette;
+  const compact = h < 42;
   const entry = data.snapshot.scores[axis.id];
   const answered = entry.sampleCount > 0;
   const rightPct = Math.max(0, Math.min(100, Math.round(entry.score)));
   const leftPct = 100 - rightPct;
   const bal = answered && isBalancedScore(entry.score);
+  const isStrong = answered && !bal && Math.abs(entry.score - 50) >= STRONG_DISPLACEMENT_THRESHOLD;
   const leftWins = answered && !bal && entry.score < 50;
   const rightWins = answered && !bal && entry.score > 50;
 
-  const axisColor = getAxisColor(axis.id);
-  const poleAColor = getPoleColor(axis.id, 'a');
-  const poleBColor = getPoleColor(axis.id, 'b');
-  const poleAText = readableAccent(poleAColor, p.mode);
-  const poleBText = readableAccent(poleBColor, p.mode);
+  const rawAxisColor = getAxisColor(axis.id);
+  const rawPoleA = getPoleColor(axis.id, 'a');
+  const rawPoleB = getPoleColor(axis.id, 'b');
 
-  // Row 1: Axis icon badge + name + concise dominant status
-  const iconBox = 22;
-  roundRect(ctx, x, y + 1, iconBox, iconBox, 6);
-  ctx.fillStyle = answered ? axisColor : p.unanswered;
+  // Keep colors vivid in both themes; only mild softening for balanced or subordinate pole.
+  let poleAColor: string;
+  let poleBColor: string;
+  if (bal) {
+    poleAColor = softenColor(rawPoleA, p.mode, 0.2);
+    poleBColor = softenColor(rawPoleB, p.mode, 0.2);
+  } else if (isStrong) {
+    if (leftWins) {
+      poleAColor = rawPoleA;
+      poleBColor = softenColor(rawPoleB, p.mode, 0.28);
+    } else {
+      poleBColor = rawPoleB;
+      poleAColor = softenColor(rawPoleA, p.mode, 0.28);
+    }
+  } else {
+    poleAColor = rawPoleA;
+    poleBColor = rawPoleB;
+  }
+
+  const poleAText = readableAccent(rawPoleA, p.mode);
+  const poleBText = readableAccent(rawPoleB, p.mode);
+  const axisColor = answered ? rawAxisColor : p.unanswered;
+
+  // Row 1: Axis circular medallion badge + name + status chip
+  const iconBox = compact ? 12 : 16;
+  const row1Top = compact ? y : y + 1;
+  const aCx = x + iconBox / 2;
+  const aCy = row1Top + iconBox / 2;
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(aCx, aCy, iconBox / 2, 0, Math.PI * 2);
+  ctx.fillStyle = axisColor;
   ctx.fill();
-  drawVectorIcon(ctx, AXIS_ICON_MAP[axis.id], x + iconBox / 2, y + 1 + iconBox / 2, 13, '#FFFFFF');
+  ctx.lineWidth = Math.max(0.75, iconBox * 0.06);
+  ctx.strokeStyle = p.paper;
+  ctx.stroke();
+  ctx.restore();
+  drawVectorIcon(
+    ctx,
+    AXIS_ICON_MAP[axis.id],
+    aCx,
+    aCy,
+    compact ? 7.8 : 10,
+    '#FFFFFF',
+  );
 
+  ctx.save();
+  ctx.textBaseline = 'middle';
+  const row1Y = row1Top + iconBox / 2;
+  const statusFontSize = compact ? 8.5 : 9.5;
+  const nameFontSize = compact ? 10 : 11.5;
+
+  // Measure right-side status first so long axis names never collide on narrow cards
+  let statusW = 0;
+  let chipText = '';
+  if (!answered) {
+    chipText = 'UNANSWERED';
+    ctx.font = `500 ${compact ? 8 : 9}px ${FONT_MONO}`;
+    statusW = ctx.measureText(chipText).width;
+  } else if (bal) {
+    chipText = 'Balanced';
+    ctx.font = `600 ${statusFontSize}px ${FONT_MONO}`;
+    statusW = ctx.measureText(chipText).width;
+  } else if (isStrong) {
+    const winLabel = leftWins ? axis.poleA.term : axis.poleB.term;
+    chipText = `${winLabel} · ${getIntensityLabel(entry.score)}`;
+    ctx.font = `700 ${statusFontSize}px ${FONT_DISPLAY}`;
+    statusW = ctx.measureText(chipText).width + (compact ? 8 : 10);
+  } else {
+    const winLabel = leftWins ? axis.poleA.term : axis.poleB.term;
+    chipText = `${winLabel} · ${getIntensityLabel(entry.score)}`;
+    ctx.font = `600 ${statusFontSize}px ${FONT_DISPLAY}`;
+    statusW = ctx.measureText(chipText).width;
+  }
+
+  const nameX = x + iconBox + (compact ? 5 : 6);
+  const maxNameW = Math.max(48, w - (nameX - x) - statusW - 6);
+  ctx.textAlign = 'left';
   ctx.fillStyle = p.ink;
-  ctx.font = `700 14px ${FONT_DISPLAY}`;
-  ctx.fillText(axis.name, x + iconBox + 9, y + 17);
-
-  const nameWidth = ctx.measureText(axis.name).width;
-  ctx.fillStyle = p.faint;
-  ctx.font = `500 10.5px ${FONT_MONO}`;
-  ctx.fillText(axis.index, x + iconBox + 15 + nameWidth, y + 16);
+  ctx.font = `700 ${nameFontSize}px ${FONT_DISPLAY}`;
+  ctx.fillText(truncateText(ctx, axis.name, maxNameW), nameX, row1Y + 0.5);
 
   ctx.textAlign = 'right';
   if (!answered) {
     ctx.fillStyle = p.faint;
-    ctx.font = `500 10.5px ${FONT_MONO}`;
-    ctx.fillText('UNANSWERED', x + w, y + 16);
+    ctx.font = `500 ${compact ? 8 : 9}px ${FONT_MONO}`;
+    ctx.fillText(chipText, x + w, row1Y + 0.5);
   } else if (bal) {
-    ctx.fillStyle = p.ink;
-    ctx.font = `600 11px ${FONT_MONO}`;
-    ctx.fillText('BALANCED', x + w, y + 16);
-  } else {
-    const winLabel = leftWins ? axis.poleA.term : axis.poleB.term;
+    ctx.fillStyle = p.muted;
+    ctx.font = `600 ${statusFontSize}px ${FONT_MONO}`;
+    ctx.fillText(chipText, x + w, row1Y + 0.5);
+  } else if (isStrong) {
+    const winBase = leftWins ? rawPoleA : rawPoleB;
     const winColor = leftWins ? poleAText : poleBText;
-    ctx.fillStyle = winColor;
-    ctx.font = `700 11px ${FONT_DISPLAY}`;
-    ctx.fillText(`${winLabel} · ${getIntensityLabel(entry.score)}`, x + w, y + 16);
-  }
-  ctx.textAlign = 'left';
+    const chipH = compact ? 12 : 15;
+    const chipX = x + w - statusW;
+    const chipY = row1Y - chipH / 2;
 
-  // Row 2: 12Axes split dual-color bar
-  const barY = y + Math.round((h - barH) / 2) + 2;
-  const barR = 7;
+    roundRect(ctx, chipX, chipY, statusW, chipH, compact ? 3 : 4);
+    ctx.fillStyle = tintOnPaper(winBase, p.paper, p.mode === 'dark' ? 0.28 : 0.14);
+    ctx.fill();
+
+    ctx.fillStyle = winColor;
+    ctx.font = `700 ${statusFontSize}px ${FONT_DISPLAY}`;
+    ctx.fillText(chipText, x + w - (compact ? 4 : 5), row1Y + 0.5);
+  } else {
+    ctx.fillStyle = leftWins ? poleAText : poleBText;
+    ctx.font = `600 ${statusFontSize}px ${FONT_DISPLAY}`;
+    ctx.fillText(chipText, x + w, row1Y + 0.5);
+  }
+  ctx.restore();
+
+  // Row 2: Vivid split dual-color bar
+  const barY = compact ? y + iconBox + 1.5 : y + Math.max(19, Math.round((h - barH) / 2) + 1);
+  const barR = compact ? 3.5 : 5;
+  const pctFontSize = compact ? 8.5 : 10;
+  const minPctWidth = compact ? 28 : 34;
 
   if (!answered) {
     roundRect(ctx, x, barY, w, barH, barR);
     ctx.fillStyle = p.track;
     ctx.fill();
+    ctx.save();
     ctx.textAlign = 'center';
+    ctx.textBaseline = 'middle';
     ctx.fillStyle = p.faint;
-    ctx.font = `600 11px ${FONT_MONO}`;
-    ctx.fillText('—', x + w / 2, barY + barH / 2 + 4);
-    ctx.textAlign = 'left';
+    ctx.font = `600 ${pctFontSize}px ${FONT_MONO}`;
+    ctx.fillText('-', x + w / 2, barY + barH / 2 + 0.5);
+    ctx.restore();
   } else {
     const splitX = x + (leftPct / 100) * w;
-    const seam = leftPct > 0 && rightPct > 0 ? 2 : 0;
+    const seam = leftPct > 0 && rightPct > 0 ? 1.5 : 0;
 
     ctx.save();
     roundRect(ctx, x, barY, w, barH, barR);
@@ -662,51 +887,52 @@ function drawAxisCell(
     }
     ctx.restore();
 
-    // Crisp outer hairline + center 50% ticks
-    ctx.strokeStyle = p.barBorder;
-    ctx.lineWidth = 1;
-    roundRect(ctx, x + 0.5, barY + 0.5, w - 1, barH - 1, barR);
-    ctx.stroke();
-
     ctx.fillStyle = p.centerTick;
-    ctx.fillRect(x + w / 2 - 0.75, barY - 3, 1.5, 4);
-    ctx.fillRect(x + w / 2 - 0.75, barY + barH - 1, 1.5, 4);
+    const tickH = compact ? 1.5 : 2.5;
+    ctx.fillRect(x + w / 2 - 0.75, barY - (compact ? 1 : 2), 1.5, tickH);
+    ctx.fillRect(x + w / 2 - 0.75, barY + barH - 0.5, 1.5, tickH);
 
-    // Inline white percentage labels inside each bar segment if wide enough
     const leftW = splitX - x;
     const rightW = x + w - splitX;
-    ctx.font = `700 12px ${FONT_MONO}`;
-    if (leftW >= 46) {
+    ctx.save();
+    ctx.textBaseline = 'middle';
+    ctx.font = `600 ${pctFontSize}px ${FONT_MONO}`;
+    if (leftW >= minPctWidth) {
       ctx.fillStyle = '#FFFFFF';
-      ctx.fillText(`${leftPct}%`, x + 9, barY + barH / 2 + 4.5);
-    }
-    if (rightW >= 46) {
-      ctx.textAlign = 'right';
-      ctx.fillStyle = '#FFFFFF';
-      ctx.fillText(`${rightPct}%`, x + w - 9, barY + barH / 2 + 4.5);
       ctx.textAlign = 'left';
+      ctx.fillText(`${leftPct}%`, x + (compact ? 4 : 6), barY + barH / 2 + 0.5);
     }
+    if (rightW >= minPctWidth) {
+      ctx.fillStyle = '#FFFFFF';
+      ctx.textAlign = 'right';
+      ctx.fillText(`${rightPct}%`, x + w - (compact ? 4 : 6), barY + barH / 2 + 0.5);
+    }
+    ctx.restore();
   }
 
-  // Row 3: Opposing Pole names (+ percentage fallback if segment was too narrow)
-  const labelY = barY + barH + 15;
-  const showLeftPctBelow = answered && (leftPct / 100) * w < 46;
-  const showRightPctBelow = answered && (rightPct / 100) * w < 46;
+  // Row 3: Opposing Pole names (all 40 poles always visible)
+  const labelY = compact ? y + h - 3.5 : Math.min(y + h - 5, barY + barH + 7);
+  const poleFontSize = compact ? 8.5 : 10;
+  const showLeftPctBelow = answered && (leftPct / 100) * w < minPctWidth;
+  const showRightPctBelow = answered && (rightPct / 100) * w < minPctWidth;
 
-  ctx.fillStyle = leftWins ? poleAText : p.muted;
-  ctx.font = leftWins ? `700 11px ${FONT_BODY}` : `500 11px ${FONT_BODY}`;
+  ctx.save();
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  ctx.fillStyle = bal ? p.muted : leftWins ? poleAText : p.faint;
+  ctx.font = `${leftWins ? '700' : '500'} ${poleFontSize}px ${FONT_BODY}`;
   const leftLabel = showLeftPctBelow ? `${axis.poleA.term} · ${leftPct}%` : axis.poleA.term;
   ctx.fillText(truncateText(ctx, leftLabel, w * 0.48), x, labelY);
 
   ctx.textAlign = 'right';
-  ctx.fillStyle = rightWins ? poleBText : p.muted;
-  ctx.font = rightWins ? `700 11px ${FONT_BODY}` : `500 11px ${FONT_BODY}`;
+  ctx.fillStyle = bal ? p.muted : rightWins ? poleBText : p.faint;
+  ctx.font = `${rightWins ? '700' : '500'} ${poleFontSize}px ${FONT_BODY}`;
   const rightLabel = showRightPctBelow ? `${rightPct}% · ${axis.poleB.term}` : axis.poleB.term;
   ctx.fillText(truncateText(ctx, rightLabel, w * 0.48), x + w, labelY);
-  ctx.textAlign = 'left';
+  ctx.restore();
 }
 
-// ── Values Card (names + icons + colors only, zero long prose) ──────────────
+// ── Values Card (Lossless Left-to-Right Grid Ordered by AXIS_GROUPS) ────────
 
 function drawValuesCard(
   ctx: CanvasRenderingContext2D,
@@ -720,166 +946,134 @@ function drawValuesCard(
   const p = data.palette;
   drawCard(ctx, x, y, w, h, p.paper, p.hairline);
 
-  const valuesAccent = p.valuesAccent;
-  const headerH = 42;
-  const badgeSize = 22;
-  roundRect(ctx, x + 18, y + (headerH - badgeSize) / 2, badgeSize, badgeSize, 6);
-  ctx.fillStyle = '#366146';
+  const valuesBadgeColor = getGroupColor('Philosophy');
+  const headerH = 32;
+  const badgeSize = 18;
+  const vCx = x + 14 + badgeSize / 2;
+  const vCy = y + headerH / 2;
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(vCx, vCy, badgeSize / 2, 0, Math.PI * 2);
+  ctx.fillStyle = valuesBadgeColor;
   ctx.fill();
-  drawVectorIcon(ctx, 'star', x + 18 + badgeSize / 2, y + headerH / 2, 13, '#FFFFFF');
+  ctx.lineWidth = 1;
+  ctx.strokeStyle = p.paper;
+  ctx.stroke();
+  ctx.restore();
+  drawVectorIcon(ctx, 'star', vCx, vCy, 11, '#FFFFFF');
 
-  ctx.fillStyle = valuesAccent;
-  ctx.font = `800 12.5px ${FONT_DISPLAY}`;
-  ctx.fillText(`VALUES (${data.values.length})`, x + 48, y + headerH / 2 + 4.5);
-
-  const maxSlots = layout === 'portrait' ? 28 : 24;
-  const visibleValues = data.values.slice(0, maxSlots);
-  const overflowCount = Math.max(0, data.values.length - visibleValues.length);
+  ctx.save();
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+  ctx.fillStyle = p.valuesAccent;
+  ctx.font = `800 11.5px ${FONT_DISPLAY}`;
+  ctx.fillText(`VALUES (${data.values.length})`, x + 39, y + headerH / 2 + 0.5);
 
   ctx.textAlign = 'right';
   ctx.fillStyle = p.faint;
-  ctx.font = `500 10.5px ${FONT_MONO}`;
+  ctx.font = `500 10px ${FONT_MONO}`;
   ctx.fillText(
-    overflowCount > 0
-      ? `SHOWING ${visibleValues.length} OF ${data.values.length} · +${overflowCount} MORE`
-      : 'ANSWER-DERIVED STANCES',
-    x + w - 18,
-    y + headerH / 2 + 4,
+    data.values.length > 0 ? `ALL ${data.values.length} DEFINING STANCES · LEFT TO RIGHT` : 'NO STANCES TRIGGERED',
+    x + w - 14,
+    y + headerH / 2 + 0.5,
   );
-  ctx.textAlign = 'left';
+  ctx.restore();
 
   ctx.fillStyle = p.hairline;
-  ctx.fillRect(x + 18, y + headerH - 1, w - 36, 1);
-  ctx.fillStyle = '#366146';
-  ctx.fillRect(x + 18, y + headerH - 2, 84, 2);
+  ctx.fillRect(x + 14, y + headerH - 1, w - 28, 1);
+  ctx.fillStyle = valuesBadgeColor;
+  ctx.fillRect(x + 14, y + headerH - 2, 76, 2);
 
-  if (visibleValues.length === 0) {
+  const groupRank = new Map<AxisGroup, number>(AXIS_GROUPS.map((g, i) => [g, i]));
+  const orderedValues = [...data.values].sort(
+    (a, b) => (groupRank.get(a.rule.chapter) ?? 99) - (groupRank.get(b.rule.chapter) ?? 99),
+  );
+
+  if (orderedValues.length === 0) {
     ctx.fillStyle = p.muted;
-    ctx.font = `500 13.5px ${FONT_BODY}`;
+    ctx.font = `500 13px ${FONT_BODY}`;
     ctx.fillText(
       data.snapshot.isSharedSnapshot
-        ? 'Score-only legacy share link — no Values stored.'
+        ? 'Score-only legacy share link; no Values stored.'
         : 'No defining Value stances triggered.',
-      x + 20,
-      y + headerH + 34,
+      x + 18,
+      y + headerH + 30,
     );
     return;
   }
 
-  const count = visibleValues.length;
-  const padX = 18;
-  const padTop = 12;
-  const padBottom = 14;
-  const innerW = w - padX * 2;
+  const padInner = 14;
+  const padTop = 10;
+  const padBottom = 10;
+  const innerW = w - padInner * 2;
   const innerH = h - headerH - padTop - padBottom;
 
-  let cols: number;
-  let colGap: number;
-  let rowGap: number;
-  let fontSize: number;
-  let iconBox: number;
-  let maxChipH: number;
+  const isPortrait = layout === 'portrait';
+  const totalCount = orderedValues.length;
+  let cols = isPortrait
+    ? (totalCount <= 10 ? 2 : totalCount <= 22 ? 3 : totalCount <= 42 ? 4 : totalCount <= 72 ? 5 : 6)
+    : (totalCount <= 12 ? 3 : totalCount <= 24 ? 4 : totalCount <= 42 ? 5 : totalCount <= 66 ? 6 : totalCount <= 96 ? 7 : 8);
 
-  if (layout === 'portrait') {
-    if (count <= 6) {
-      cols = 2;
-      colGap = 12;
-      rowGap = 10;
-      fontSize = 15;
-      iconBox = 28;
-      maxChipH = 54;
-    } else if (count <= 12) {
-      cols = 3;
-      colGap = 10;
-      rowGap = 9;
-      fontSize = 13;
-      iconBox = 24;
-      maxChipH = 48;
-    } else if (count <= 20) {
-      cols = 4;
-      colGap = 9;
-      rowGap = 8;
-      fontSize = 11.5;
-      iconBox = 21;
-      maxChipH = 44;
-    } else {
-      cols = 4;
-      colGap = 8;
-      rowGap = 6;
-      fontSize = 11;
-      iconBox = 19;
-      maxChipH = 38;
-    }
-  } else {
-    if (count <= 6) {
-      cols = 1;
-      colGap = 0;
-      rowGap = 9;
-      fontSize = 15;
-      iconBox = 28;
-      maxChipH = 50;
-    } else if (count <= 12) {
-      cols = 2;
-      colGap = 10;
-      rowGap = 9;
-      fontSize = 13;
-      iconBox = 24;
-      maxChipH = 48;
-    } else if (count <= 18) {
-      cols = 3;
-      colGap = 7;
-      rowGap = 7;
-      fontSize = 11;
-      iconBox = 19;
-      maxChipH = 40;
-    } else {
-      cols = 3;
-      colGap = 6;
-      rowGap = 5;
-      fontSize = 10;
-      iconBox = 17;
-      maxChipH = 36;
-    }
+  const calcMetrics = (c: number) => {
+    const colGap = c >= 7 ? 6 : 8;
+    const rows = Math.ceil(totalCount / c);
+    const rowGap = rows >= 15 ? 4 : rows >= 10 ? 5 : 7;
+    const rawChipH = rows > 0 ? (innerH - Math.max(0, rows - 1) * rowGap) / rows : 0;
+    return {colGap, rowGap, rows, rawChipH};
+  };
+
+  let metrics = calcMetrics(cols);
+  const minReadableH = 26;
+  while (metrics.rawChipH < minReadableH && cols < 12) {
+    cols += 1;
+    metrics = calcMetrics(cols);
   }
 
-  const rows = Math.ceil(count / cols);
-  const chipW = (innerW - colGap * (cols - 1)) / cols;
-  const chipH = Math.min(maxChipH, (innerH - rowGap * (rows - 1)) / rows);
+  const maxChipH = isPortrait ? 52 : 54;
+  const chipH = Math.max(20, Math.min(maxChipH, metrics.rawChipH));
+  const chipW = (innerW - metrics.colGap * (cols - 1)) / cols;
+  const iconBox = Math.max(14, Math.min(28, Math.round(chipH * 0.62)));
+  const iconPad = Math.max(4, Math.min(8, Math.round(chipH * 0.16)));
+  const chipRadius = Math.min(8, chipH / 3.2);
+  const fontSize = Math.max(9.5, Math.min(13, Math.round(chipH * 0.28 * 2) / 2));
 
-  visibleValues.forEach((item, idx) => {
+  const startY = y + headerH + padTop;
+
+  ctx.save();
+  ctx.textBaseline = 'middle';
+  ctx.textAlign = 'left';
+
+  orderedValues.forEach((item, idx) => {
     const col = idx % cols;
     const row = Math.floor(idx / cols);
-    const cx = x + padX + col * (chipW + colGap);
-    const cy = y + headerH + padTop + row * (chipH + rowGap);
+    const cx = x + padInner + col * (chipW + metrics.colGap);
+    const cy = startY + row * (chipH + metrics.rowGap);
     const vColor = getValueColor(item.rule.id);
-    const primaryAxis = item.rule.axisRefs[0];
-    const iconName = primaryAxis ? AXIS_ICON_MAP[primaryAxis] : 'star';
 
-    roundRect(ctx, cx, cy, chipW, chipH, 9);
-    ctx.fillStyle = p.surface;
-    ctx.fill();
-    ctx.strokeStyle = p.hairline;
-    ctx.lineWidth = 1;
-    ctx.stroke();
-
-    // Subtle colored left accent bar
-    roundRect(ctx, cx, cy, 4, chipH, 2);
-    ctx.fillStyle = vColor;
+    roundRect(ctx, cx, cy, chipW, chipH, chipRadius);
+    ctx.fillStyle = tintOnPaper(vColor, p.paper, p.mode === 'dark' ? 0.24 : 0.11);
     ctx.fill();
 
-    const bx = cx + 10;
+    const bx = cx + iconPad;
     const by = cy + (chipH - iconBox) / 2;
-    roundRect(ctx, bx, by, iconBox, iconBox, Math.min(6, iconBox / 3));
-    ctx.fillStyle = vColor;
-    ctx.fill();
-    drawVectorIcon(ctx, iconName, bx + iconBox / 2, by + iconBox / 2, iconBox * 0.58, '#FFFFFF');
+    drawMedallionBadge(
+      ctx,
+      getValueEmblem(item.rule.id),
+      bx + iconBox / 2,
+      by + iconBox / 2,
+      iconBox,
+      vColor,
+      data.emblemImages,
+    );
 
     ctx.fillStyle = p.ink;
-    ctx.font = `700 ${fontSize}px ${FONT_DISPLAY}`;
-    const textX = bx + iconBox + 8;
-    const maxTextW = chipW - (textX - cx) - 8;
-    ctx.fillText(truncateText(ctx, item.rule.name, maxTextW), textX, cy + chipH / 2 + fontSize * 0.35);
+    ctx.font = `600 ${fontSize}px ${FONT_DISPLAY}`;
+    const textX = bx + iconBox + Math.max(5, Math.min(9, iconPad));
+    const maxTextW = Math.max(0, chipW - (textX - cx) - 7);
+    ctx.fillText(truncateText(ctx, item.rule.name, maxTextW), textX, cy + chipH / 2 + 0.5);
   });
+
+  ctx.restore();
 }
 
 // ── Footer ──────────────────────────────────────────────────────────────────
@@ -890,36 +1084,71 @@ function drawFooter(
   y: number,
   padX: number,
   data: CardContext,
-  includeAnswered: boolean,
 ): void {
   const p = data.palette;
   ctx.fillStyle = p.hairline;
   ctx.fillRect(padX, y, width - padX * 2, 1);
 
-  const baselineY = y + (includeAnswered ? 31 : 34);
+  ctx.save();
+  ctx.textBaseline = 'middle';
+  const midY = y + 20;
   ctx.fillStyle = p.faint;
-  ctx.font = `500 12px ${FONT_DISPLAY}`;
+  ctx.font = `500 11.5px ${FONT_DISPLAY}`;
+  ctx.textAlign = 'left';
   ctx.fillText(
-    'NeoHyperAxes  ·  github.com/hyperzen2773/NeoHyperAxes  ·  360 Ideologies · 120 Values',
+    `NeoHyperAxes  ·  github.com/hyperzen2773/NeoHyperAxes  ·  ${ATOMS.length} Atoms · ${VALUE_RULES.length} Values · ${IDEOLOGIES.length} Ideologies`,
     padX,
-    baselineY,
+    midY,
   );
 
   ctx.textAlign = 'right';
-  ctx.font = `500 11.5px ${FONT_MONO}`;
+  ctx.font = `500 11px ${FONT_MONO}`;
   const statsParts = [
     `L ${data.leftCount} · B ${data.balCount} · R ${data.rightCount}`,
     `AVG LEAN ${data.avgLean.toFixed(1)}`,
     `STRONG ${data.strongCount}/${data.plottedCount}`,
+    `Q ${data.snapshot.answeredCount}/${data.snapshot.totalQuestions}`,
   ];
-  if (includeAnswered) {
-    statsParts.push(`Q ${data.snapshot.answeredCount}/${data.snapshot.totalQuestions}`);
-  }
-  ctx.fillText(statsParts.join('  ·  '), width - padX, baselineY);
-  ctx.textAlign = 'left';
+  ctx.fillText(statsParts.join('  ·  '), width - padX, midY);
+  ctx.restore();
 }
 
 // ── Crisp Canvas Vector Icons (font-independent) ────────────────────────────
+
+/**
+ * Renders every emblem as a unified full-bleed NeoBetterValues circular medallion.
+ */
+function drawMedallionBadge(
+  ctx: CanvasRenderingContext2D,
+  emblem: EmblemSpec,
+  cx: number,
+  cy: number,
+  diameter: number,
+  fillColor: string,
+  emblemImages: ReadonlyMap<string, HTMLImageElement>,
+): void {
+  const img = emblemImages.get(emblem.src);
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, diameter / 2, 0, Math.PI * 2);
+  ctx.clip();
+
+  if (img && img.naturalWidth > 0 && img.naturalHeight > 0) {
+    ctx.drawImage(img, cx - diameter / 2, cy - diameter / 2, diameter, diameter);
+  } else {
+    ctx.fillStyle = fillColor;
+    ctx.fill();
+  }
+
+  ctx.restore();
+  ctx.save();
+  ctx.beginPath();
+  ctx.arc(cx, cy, diameter / 2, 0, Math.PI * 2);
+  ctx.lineWidth = Math.max(0.75, diameter * 0.03);
+  ctx.strokeStyle = 'rgba(15,16,20,0.12)';
+  ctx.stroke();
+  ctx.restore();
+}
 
 function drawVectorIcon(
   ctx: CanvasRenderingContext2D,
@@ -1267,14 +1496,16 @@ function mixWithWhite(hex: string, weight: number): string {
 function createCanvas(
   width: number,
   height: number,
+  dpr = 2,
 ): {canvas: HTMLCanvasElement; ctx: CanvasRenderingContext2D} {
   const canvas = document.createElement('canvas');
-  canvas.width = width;
-  canvas.height = height;
+  canvas.width = Math.round(width * dpr);
+  canvas.height = Math.round(height * dpr);
   const ctx = canvas.getContext('2d');
   if (!ctx) {
     throw new Error('Unable to initialize canvas context for card export.');
   }
+  ctx.scale(dpr, dpr);
   return {canvas, ctx};
 }
 

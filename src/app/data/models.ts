@@ -1,4 +1,4 @@
-export type AxisChapter =
+export type AxisGroup =
   | 'Governance'
   | 'Economy'
   | 'Society'
@@ -27,7 +27,7 @@ export type AxisId =
   | 'biosphere'
   | 'embodiment';
 
-export type QuizMode = 30 | 60 | 120;
+export type QuizMode = number;
 
 export type QuestionTier = 1 | 2 | 3;
 
@@ -39,7 +39,7 @@ export interface PoleDef {
 export interface AxisDef {
   readonly id: AxisId;
   readonly index: string;
-  readonly chapter: AxisChapter;
+  readonly chapter: AxisGroup;
   readonly discipline: string;
   readonly name: string;
   readonly poleA: PoleDef;
@@ -69,15 +69,54 @@ export interface ValueCondition {
   readonly optionIds: readonly string[];
 }
 
+/**
+ * Canonical starter unit grounded directly in concrete answer conditions,
+ * carrying its own `-ism` identity and typed relations to other Atoms.
+ */
+export interface AtomDef {
+  readonly id: string;
+  readonly name: string;
+  readonly chapter: AxisGroup;
+  readonly summary: string;
+  readonly conditions: readonly ValueCondition[];
+  readonly axisRefs: readonly AxisId[];
+  readonly incompatibleWith?: readonly string[];
+  readonly entails?: readonly string[];
+  readonly synthesizes?: readonly string[];
+  /** Origin dataset ('core' by default, 'nbv' for NeoBetterValues entries). */
+  readonly source?: 'core' | 'nbv';
+  /** Explicit SVG glyph key for NBV entries (absent means fallback to nbv_na). */
+  readonly iconKey?: string;
+}
+
+/**
+ * Allows one canonical entity (Value or Ideology) to belong to multiple categories
+ * while adapting its `-ism` name, school family, and Pure Core description to the lens.
+ */
+export interface CategoryProjection {
+  readonly category: AxisGroup;
+  readonly family?: string;
+  readonly name?: string;
+  readonly summary?: string;
+}
+
 export interface ValueRule {
   readonly id: string;
   readonly name: string;
-  readonly chapter: AxisChapter;
+  readonly chapter: AxisGroup;
   readonly summary: string;
+  /** Atom IDs composing this Value (1 for starter Values, 2..3 for cross-axis Particles). */
+  readonly atomIds: readonly string[];
   /** All answer conditions must hold for the value to trigger. Derived strictly from answers, never axis averages. */
   readonly conditions: readonly ValueCondition[];
   /** Axes associated with the referenced questions for display and context. */
   readonly axisRefs: readonly AxisId[];
+  /** Multi-category placements with optional contextual name and description overrides. */
+  readonly contexts: readonly CategoryProjection[];
+  /** Origin dataset ('core' by default, 'nbv' for NeoBetterValues entries). */
+  readonly source?: 'core' | 'nbv';
+  /** Explicit SVG glyph key for NBV entries (absent means fallback to nbv_na). */
+  readonly iconKey?: string;
 }
 
 export interface IdeologyCriterion {
@@ -90,20 +129,35 @@ export interface IdeologyDef {
   readonly id: string;
   readonly name: string;
   readonly family: string;
-  readonly chapter: AxisChapter;
+  readonly families: readonly string[];
+  readonly chapter: AxisGroup;
   readonly summary: string;
+  /** Constituent Atom IDs forming this Particle complex. */
+  readonly atomIds: readonly string[];
+  /** Multi-category placements with optional contextual name, family, and description overrides. */
+  readonly contexts: readonly CategoryProjection[];
   /**
-   * Evaluated strictly against the user's selected question answers —
+   * Evaluated strictly against the user's selected question answers,
    * never derived from 20-axis averages and never from derived Values.
    */
   readonly criteria: readonly IdeologyCriterion[];
+  /** Origin dataset ('core' by default, 'nbv' for NeoBetterValues entries). */
+  readonly source?: 'core' | 'nbv';
+  /** Explicit SVG glyph key for NBV entries (absent means fallback to nbv_na). */
+  readonly iconKey?: string;
+  /** Normalized #rrggbb color imported verbatim from NeoBetterValues labelColors. */
+  readonly nbvColorHex?: string;
 }
 
 export interface QuizSession {
   readonly id: string;
+  /** Target question count (1..120). */
   readonly mode: QuizMode;
   readonly seed: number;
+  /** Ordered question IDs opened so far in this session (grows adaptively up to mode). */
   readonly questionIds: readonly string[];
+  /** Question IDs swapped out by the user so rerolls avoid repeating them. */
+  readonly excludedQuestionIds: readonly string[];
   readonly currentIndex: number;
   readonly answers: Readonly<Record<string, string>>;
   readonly startedAt: string;
@@ -125,6 +179,11 @@ export interface SupportingEvidence {
   readonly questionId: string;
 }
 
+export interface AtomMatch {
+  readonly atom: AtomDef;
+  readonly evidence: readonly SupportingEvidence[];
+}
+
 export interface DerivedValueMatch {
   readonly rule: ValueRule;
   readonly evidence: readonly SupportingEvidence[];
@@ -141,7 +200,7 @@ export interface IdeologyMatch {
 }
 
 export interface GroupMatch {
-  readonly chapter: AxisChapter;
+  readonly chapter: AxisGroup;
   readonly match: IdeologyMatch;
 }
 
@@ -171,5 +230,4 @@ export interface ResultSnapshot {
   readonly meanDisplacement: number;
   readonly strongAxisCount: number;
   readonly isSharedSnapshot: boolean;
-  readonly label?: string;
 }
