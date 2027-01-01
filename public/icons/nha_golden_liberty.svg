@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000" viewBox="0 0 264.58333 264.58333" role="img" aria-label="Crown over sabres">
+  <circle cx="132.29167" cy="132.29167" r="125.37917" fill="#b3122e"/>
+  <g transform="translate(47.29167 47.29167) scale(1.7)"><path d="M22 84 Q50 70 78 46" fill="none" stroke="#ffffff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M78 84 Q50 70 22 46" fill="none" stroke="#ffffff" stroke-width="7" stroke-linecap="round" stroke-linejoin="round"/><path d="M24 46 L20 16 L36 30 L50 10 L64 30 L80 16 L76 46 Z" fill="#f2b705"/></g>
+  <circle cx="132.29167" cy="132.29167" r="125.37917" fill="none" stroke="#f2b705" stroke-width="5.29167"/>
+</svg>

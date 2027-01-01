@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000" viewBox="0 0 264.58333 264.58333" role="img" aria-label="Phrygian cap and cockade">
+  <circle cx="132.29167" cy="132.29167" r="125.37917" fill="#14387f"/>
+  <g transform="translate(47.29167 47.29167) scale(1.7)"><path d="M18 76 Q14 34 46 18 Q74 4 88 30 Q72 24 66 34 Q84 52 82 76 Z" fill="#d11f2a"/><rect x="16" y="74" width="68" height="12" rx="3" fill="#d11f2a"/><circle cx="36" cy="62" r="13" fill="#14387f"/><circle cx="36" cy="62" r="9" fill="#ffffff"/><circle cx="36" cy="62" r="4.5" fill="#d11f2a"/></g>
+  <circle cx="132.29167" cy="132.29167" r="125.37917" fill="none" stroke="#ffffff" stroke-width="5.29167"/>
+</svg>

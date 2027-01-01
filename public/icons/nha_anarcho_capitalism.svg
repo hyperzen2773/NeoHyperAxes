@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000" viewBox="0 0 264.58333 264.58333" role="img" aria-label="Coin on black and gold">
+  <circle cx="132.29167" cy="132.29167" r="125.37917" fill="#f2b705"/>
+  <path d="M 220.94813 43.635210000000015 A 125.37917 125.37917 0 0 1 43.635210000000015 220.94813 Z" fill="#1c1c1f"/>
+  <g transform="translate(47.29167 47.29167) scale(1.7)"><circle cx="50" cy="50" r="30" fill="#ffffff"/><circle cx="50" cy="50" r="23" fill="#f2b705"/><path d="M59 41 Q50 32 42 40 Q38 49 50 50 Q62 52 58 61 Q50 69 40 59 M50 30 V70" fill="none" stroke="#1c1c1f" stroke-width="5" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <circle cx="132.29167" cy="132.29167" r="125.37917" fill="none" stroke="#ffffff" stroke-width="5.29167"/>
+</svg>

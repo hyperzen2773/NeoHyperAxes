@@ -1,9 +1,10 @@
 import {ATOMS, ATOM_MAP} from './atoms';
 import {IDEOLOGIES} from './ideologies';
+import {ORIGINAL_EMBLEM_LABELS} from './original-emblems';
 import {VALUE_RULE_MAP, VALUE_RULES} from './values';
 
 export type EmblemEntityKind = 'atom' | 'value' | 'ideology';
-export type EmblemStyle = 'nbv' | 'wikimedia';
+export type EmblemStyle = 'nbv' | 'wikimedia' | 'original';
 export type EmblemTone = 'light' | 'dark' | 'full';
 
 export interface EmblemSpec {
@@ -66,11 +67,30 @@ function nbv(key: string, label: string, origin: string, file: string): GlyphDef
 }
 
 /**
- * Registry of 160 historical and community vector emblems:
- * 18 from Wikimedia Commons (Public Domain/CC0) + 338 circular medallions from NeoBetterValues (CC BY-NC-SA 4.0) + 1 N/A fallback medallion.
+ * Shared glyph registry: Wikimedia Commons symbols, NeoBetterValues medallions and the N/A fallback.
  * All SVG assets share the unified NeoBetterValues circular medallion frame.
  */
+const originalKey = (ideologyId: string): string => `nha_${ideologyId.replaceAll('-', '_')}`;
+
+const ORIGINAL_GLYPHS: Readonly<Record<string, GlyphDef>> = Object.fromEntries(
+  Object.entries(ORIGINAL_EMBLEM_LABELS).map(([id, label]) => [
+    originalKey(id),
+    {
+      key: originalKey(id),
+      label,
+      origin: 'Original NeoHyperAxes medallion',
+      source: 'NeoHyperAxes (CC BY-NC-SA 4.0)',
+      license: 'CC BY-NC-SA 4.0',
+      file: `icons/${originalKey(id)}.svg`,
+      style: 'original',
+      tone: 'full',
+      backdropHex: 'transparent',
+    },
+  ]),
+);
+
 export const GLYPHS: Readonly<Record<string, GlyphDef>> = {
+  ...ORIGINAL_GLYPHS,
   // 18 Wikimedia Commons SVGs (wrapped in the NeoBetterValues medallion frame)
   anarchist_flag: wikimedia(
     'anarchist_flag',
@@ -1217,6 +1237,22 @@ export function getValueEmblem(valueId: string): EmblemSpec {
 
 export function getIdeologyEmblem(ideologyId: string): EmblemSpec {
   const ideology = IDEOLOGIES.find((i) => i.id === ideologyId);
+  if (ORIGINAL_EMBLEM_LABELS[ideologyId]) {
+    const glyph = resolveGlyph(originalKey(ideologyId));
+    return {
+      id: ideologyId,
+      kind: 'ideology',
+      glyphKey: glyph.key,
+      title: glyph.label,
+      origin: glyph.origin,
+      source: glyph.source,
+      license: glyph.license,
+      src: glyph.file,
+      style: glyph.style,
+      tone: glyph.tone,
+      backdropHex: glyph.backdropHex,
+    };
+  }
   if (ideology?.source === 'nbv') {
     const glyph = resolveGlyph(ideology.iconKey && GLYPHS[ideology.iconKey] ? ideology.iconKey : 'nbv_na');
     return {

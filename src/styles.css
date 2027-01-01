@@ -24,9 +24,9 @@
   --nha-brand-ink: #ffffff;
 
   /* Vibrant solid data colors for neutral A/B indicators */
-  --nha-pole-a: #0284c7;
+  --nha-pole-a: #0369a1;
   --nha-pole-a-soft: #e0f2fe;
-  --nha-pole-b: #e11d48;
+  --nha-pole-b: #be123c;
   --nha-pole-b-soft: #ffe4e6;
 
   --nha-canvas: #f4f4f6;
@@ -52,7 +52,7 @@
   --nha-cat-axes-soft: #ede9fe;
   --nha-cat-values: #047857;
   --nha-cat-values-soft: #d1fae5;
-  --nha-cat-ideologies: #d97706;
+  --nha-cat-ideologies: #b45309;
   --nha-cat-ideologies-soft: #fef3c7;
   --nha-cat-pole: #be123c;
   --nha-cat-pole-soft: #ffe4e6;
@@ -205,19 +205,19 @@
 }
 
 .nha-tint-text {
-  color: var(--c, var(--nha-brand));
+  color: oklch(from var(--c, var(--nha-brand)) min(l, 0.48) c h);
 }
 
 .nha-tint-chip {
   background-color: color-mix(in srgb, var(--c, var(--nha-brand)) 13%, var(--nha-paper));
   border: 0;
-  color: var(--c, var(--nha-brand));
+  color: oklch(from var(--c, var(--nha-brand)) min(l, 0.46) c h);
 }
 
 .nha-tint-chip-active {
   background-color: var(--c, var(--nha-brand));
   border: 0;
-  color: #ffffff;
+  color: var(--on, #ffffff);
 }
 
 /* Unified metadata typography across Home, Quiz, Results, Data, and History */
@@ -337,7 +337,8 @@
 
 .nha-btn-primary {
   background-color: var(--c, var(--nha-brand));
-  color: #ffffff;
+  color: var(--on, var(--nha-brand-ink));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--nha-ink) 18%, transparent);
 }
 
 .nha-btn-primary:hover:not(:disabled) {
@@ -386,12 +387,12 @@
 }
 
 .dark .nha-tint-text {
-  color: color-mix(in oklab, var(--c, var(--nha-brand)) 74%, white);
+  color: oklch(from var(--c, var(--nha-brand)) max(l, 0.76) c h);
 }
 
 .dark .nha-tint-chip {
   background-color: color-mix(in srgb, var(--c, var(--nha-brand)) 24%, var(--nha-paper));
-  color: color-mix(in oklab, var(--c, var(--nha-brand)) 76%, white);
+  color: oklch(from var(--c, var(--nha-brand)) max(l, 0.8) c h);
 }
 
 /* Right-side slide-in navigation drawer */

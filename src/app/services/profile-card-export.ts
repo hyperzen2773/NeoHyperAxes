@@ -15,6 +15,9 @@ import {
   getGroupColor,
   getGroupIcon,
   getIdeologyColor,
+  inkOn,
+  mixHex,
+  readableOn,
   getPoleColor,
   getValueColor,
 } from '../data/palette';
@@ -241,7 +244,7 @@ function buildCardContext(
 
   const rawAccent = topMatch ? getIdeologyColor(topMatch.ideology.id) : palette.ink;
   const accentText =
-    topMatch && palette.mode === 'dark' ? mixWithWhite(rawAccent, 0.36) : rawAccent;
+    topMatch ? readableAccent(rawAccent, palette.mode) : rawAccent;
 
   return {
     palette,
@@ -266,23 +269,7 @@ function buildCardContext(
 }
 
 function readableAccent(hex: string, mode: ThemeMode): string {
-  return mode === 'dark' ? mixWithWhite(hex, 0.28) : hex;
-}
-
-function mixHex(hex1: string, hex2: string, weight: number): string {
-  const c1 = hex1.replace('#', '');
-  const c2 = hex2.replace('#', '');
-  if (c1.length !== 6 || c2.length !== 6) return hex1;
-  const r1 = parseInt(c1.slice(0, 2), 16);
-  const g1 = parseInt(c1.slice(2, 4), 16);
-  const b1 = parseInt(c1.slice(4, 6), 16);
-  const r2 = parseInt(c2.slice(0, 2), 16);
-  const g2 = parseInt(c2.slice(2, 4), 16);
-  const b2 = parseInt(c2.slice(4, 6), 16);
-  const mr = Math.round(r1 * (1 - weight) + r2 * weight);
-  const mg = Math.round(g1 * (1 - weight) + g2 * weight);
-  const mb = Math.round(b1 * (1 - weight) + b2 * weight);
-  return `#${mr.toString(16).padStart(2, '0')}${mg.toString(16).padStart(2, '0')}${mb.toString(16).padStart(2, '0')}`;
+  return readableOn(hex, mode === 'dark' ? '#14161C' : '#FFFFFF');
 }
 
 function tintOnPaper(hex: string, paperHex: string, colorShare: number): string {
@@ -622,7 +609,7 @@ function drawGroupHeader(
     gCx,
     gCy,
     iconSize,
-    '#FFFFFF',
+    inkOn(gColor),
   );
 
   ctx.textBaseline = 'middle';
@@ -779,7 +766,7 @@ function drawAxisCell(
     aCx,
     aCy,
     compact ? 7.8 : 10,
-    '#FFFFFF',
+    inkOn(axisColor),
   );
 
   ctx.save();
@@ -898,12 +885,12 @@ function drawAxisCell(
     ctx.textBaseline = 'middle';
     ctx.font = `600 ${pctFontSize}px ${FONT_MONO}`;
     if (leftW >= minPctWidth) {
-      ctx.fillStyle = '#FFFFFF';
+      ctx.fillStyle = inkOn(poleAColor);
       ctx.textAlign = 'left';
       ctx.fillText(`${leftPct}%`, x + (compact ? 4 : 6), barY + barH / 2 + 0.5);
     }
     if (rightW >= minPctWidth) {
-      ctx.fillStyle = '#FFFFFF';
+      ctx.fillStyle = inkOn(poleBColor);
       ctx.textAlign = 'right';
       ctx.fillText(`${rightPct}%`, x + w - (compact ? 4 : 6), barY + barH / 2 + 0.5);
     }
@@ -960,7 +947,7 @@ function drawValuesCard(
   ctx.strokeStyle = p.paper;
   ctx.stroke();
   ctx.restore();
-  drawVectorIcon(ctx, 'star', vCx, vCy, 11, '#FFFFFF');
+  drawVectorIcon(ctx, 'star', vCx, vCy, 11, inkOn(valuesBadgeColor));
 
   ctx.save();
   ctx.textBaseline = 'middle';
@@ -1480,18 +1467,6 @@ function drawVectorIcon(
 }
 
 // ── Canvas & Download Helpers ───────────────────────────────────────────────
-
-function mixWithWhite(hex: string, weight: number): string {
-  const clean = hex.replace('#', '');
-  if (clean.length !== 6) return hex;
-  const r = parseInt(clean.slice(0, 2), 16);
-  const g = parseInt(clean.slice(2, 4), 16);
-  const b = parseInt(clean.slice(4, 6), 16);
-  const mr = Math.round(r + (255 - r) * weight);
-  const mg = Math.round(g + (255 - g) * weight);
-  const mb = Math.round(b + (255 - b) * weight);
-  return `#${mr.toString(16).padStart(2, '0')}${mg.toString(16).padStart(2, '0')}${mb.toString(16).padStart(2, '0')}`;
-}
 
 function createCanvas(
   width: number,

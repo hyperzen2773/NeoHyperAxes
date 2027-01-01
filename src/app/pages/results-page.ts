@@ -26,6 +26,7 @@ import {IDEOLOGIES, IDEOLOGIES_ALPHABETICAL, IDEOLOGY_FAMILIES} from '../data/id
 import {
   CATEGORY_COLORS,
   DEFAULT_FALLBACK_INK,
+  getAccentStripe,
   getAtomColor,
   getAxisColor,
   getGroupColor,
@@ -81,7 +82,7 @@ type ViewMode = 'slides' | 'full';
     @if (snapshot(); as res) {
       <!-- Persistent Compact Hero Header -->
       <section class="bg-hero text-hero-ink border-b border-hairline nha-result-hero" [style.--c]="topAccent()">
-        <div class="h-1 w-full" [style.background-color]="topAccent()" aria-hidden="true"></div>
+        <div class="h-2 w-full" [style.background]="topStripe()" aria-hidden="true"></div>
         <div class="max-w-[1200px] mx-auto px-5 sm:px-6 py-8 sm:py-11 space-y-5">
           @if (isPreviewMode()) {
             <div class="rounded-xl bg-cat-axes-soft px-4 py-3 flex flex-wrap items-center justify-between gap-3 no-print">
@@ -274,7 +275,7 @@ type ViewMode = 'slides' | 'full';
                             <app-emblem-icon [emblem]="ideologyEmblem(item.match.ideology.id)" [size]="28" />
                           </div>
                         </div>
-                        <div class="font-display text-sm font-bold leading-snug" [style.color]="ideologyColor(item.match.ideology.id)">
+                        <div class="nha-tint-text font-display text-sm font-bold leading-snug" [style.--c]="ideologyColor(item.match.ideology.id)">
                           {{ gCtx.name }}
                         </div>
                         <div class="nha-meta">
@@ -385,7 +386,7 @@ type ViewMode = 'slides' | 'full';
                             <div class="w-8 h-8 rounded-full flex items-center justify-center shrink-0">
                               <app-emblem-icon [emblem]="ideologyEmblem(entry.match.ideology.id)" [size]="32" />
                             </div>
-                            <div class="font-display text-sm font-bold leading-snug min-w-0" [style.color]="ideologyColor(entry.match.ideology.id)">
+                            <div class="nha-tint-text font-display text-sm font-bold leading-snug min-w-0" [style.--c]="ideologyColor(entry.match.ideology.id)">
                               {{ entry.ctx.name }}
                             </div>
                           </div>
@@ -568,7 +569,7 @@ type ViewMode = 'slides' | 'full';
                         (click)="focusAxis(item.axis.id)"
                       >
                         <div class="min-w-0">
-                          <div class="font-display text-sm font-semibold truncate" [style.color]="axisColor(item.axis.id)">
+                          <div class="nha-tint-text font-display text-sm font-semibold truncate" [style.--c]="axisColor(item.axis.id)">
                             {{ item.axis.name }}
                           </div>
                           <div class="nha-meta">
@@ -868,7 +869,7 @@ type ViewMode = 'slides' | 'full';
               <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
                 @for (row of filteredDerivedValues(); track row.item.rule.id) {
                   <article class="nha-card rounded-2xl overflow-hidden" [style.--c]="valueColor(row.item.rule.id)">
-                    <div class="h-1.5 w-full" [style.background-color]="valueColor(row.item.rule.id)" aria-hidden="true"></div>
+                    <div class="h-1.5 w-full" [style.background]="stripe(row.item.rule.id, valueColor(row.item.rule.id))" aria-hidden="true"></div>
                     <div class="p-5 space-y-4">
                       <div class="flex items-start gap-3.5">
                         <div class="w-10 h-10 rounded-full flex items-center justify-center shrink-0">
@@ -1091,7 +1092,7 @@ type ViewMode = 'slides' | 'full';
                       type="button"
                       class="nha-btn nha-btn-sm"
                       [class]="logValuesOnly()
-                        ? 'bg-cat-values text-white'
+                        ? 'bg-cat-values text-paper'
                         : 'bg-cat-values-soft text-cat-values hover:opacity-90'"
                       [attr.aria-pressed]="logValuesOnly()"
                       (click)="logValuesOnly.set(!logValuesOnly())"
@@ -1636,6 +1637,11 @@ export class ResultsPage implements OnInit {
     }));
   });
 
+  readonly topStripe = computed(() => {
+    const top = this.topIdeology();
+    return top ? getAccentStripe(top.ideology.id, this.topAccent()) : this.topAccent();
+  });
+
   readonly topAccent = computed(() => {
     const top = this.topIdeology();
     return top ? getIdeologyColor(top.ideology.id) : DEFAULT_FALLBACK_INK;
@@ -1876,6 +1882,8 @@ export class ResultsPage implements OnInit {
   atomName(id: string): string {
     return ATOM_MAP[id]?.name ?? id;
   }
+
+  readonly stripe = getAccentStripe;
 
   atomColor(id: string): string {
     return getAtomColor(id);

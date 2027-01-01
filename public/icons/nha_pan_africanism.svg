@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000" viewBox="0 0 264.58333 264.58333" role="img" aria-label="Red, black and green with star">
+  <circle cx="132.29167" cy="132.29167" r="125.37917" fill="#1c1c1f"/>
+  <g transform="translate(47.29167 47.29167) scale(1.7)"><rect x="6" y="14" width="88" height="24" rx="3" fill="#d11f2a"/><rect x="6" y="62" width="88" height="24" rx="3" fill="#2a9d46"/><polygon points="50.0,28.0 55.2,42.9 70.9,43.2 58.4,52.7 62.9,67.8 50.0,58.8 37.1,67.8 41.6,52.7 29.1,43.2 44.8,42.9" fill="#f2b705"/></g>
+  <circle cx="132.29167" cy="132.29167" r="125.37917" fill="none" stroke="#f2b705" stroke-width="5.29167"/>
+</svg>

@@ -12,6 +12,7 @@ import {IDEOLOGIES, IDEOLOGY_FAMILIES} from '../data/ideologies';
 import {
   AXIS_ICON_MAP,
   CATEGORY_COLORS,
+  getAccentStripe,
   getAtomColor,
   getAxisColor,
   getGroupColor,
@@ -205,7 +206,7 @@ import {
                   type="button"
                   class="nha-btn nha-btn-sm"
                   [class]="showOnlyMatchedAtoms()
-                    ? 'bg-cat-groups text-white'
+                    ? 'bg-cat-groups text-paper'
                     : 'bg-cat-groups-soft text-cat-groups hover:opacity-90'"
                   [attr.aria-pressed]="showOnlyMatchedAtoms()"
                   (click)="toggleMatchedOnlyAtoms()"
@@ -224,7 +225,7 @@ import {
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               @for (atom of visibleAtoms(); track atom.id) {
                 <article class="nha-card rounded-2xl overflow-hidden flex flex-col" [style.--c]="atomColor(atom.id)">
-                  <div class="h-1.5 w-full" [style.background-color]="atomColor(atom.id)" aria-hidden="true"></div>
+                  <div class="h-2 w-full" [style.background]="stripe(atom.id, atomColor(atom.id))" aria-hidden="true"></div>
                   <div class="p-5 space-y-4">
                     <div class="flex items-start gap-3.5">
                       <div class="w-10 h-10 rounded-full flex items-center justify-center shrink-0">
@@ -412,7 +413,7 @@ import {
                   type="button"
                   class="nha-btn nha-btn-sm"
                   [class]="showOnlyMatchedValues()
-                    ? 'bg-cat-values text-white'
+                    ? 'bg-cat-values text-paper'
                     : 'bg-cat-values-soft text-cat-values hover:opacity-90'"
                   [attr.aria-pressed]="showOnlyMatchedValues()"
                   (click)="toggleMatchedOnlyValues()"
@@ -431,7 +432,7 @@ import {
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               @for (item of visibleValues(); track item.rule.id) {
                 <article class="nha-card rounded-2xl overflow-hidden flex flex-col" [style.--c]="valueColor(item.rule.id)">
-                  <div class="h-1.5 w-full" [style.background-color]="valueColor(item.rule.id)" aria-hidden="true"></div>
+                  <div class="h-2 w-full" [style.background]="stripe(item.rule.id, valueColor(item.rule.id))" aria-hidden="true"></div>
                   <div class="p-5 space-y-4">
                     <div class="flex items-start gap-3.5">
                       <div class="w-10 h-10 rounded-full flex items-center justify-center shrink-0">
@@ -561,7 +562,7 @@ import {
       <ng-template appDeckSlide="Ideologies" [badge]="ideologies.length" [accentColor]="catColors.ideologies">
         <div class="max-w-[1200px] mx-auto px-5 sm:px-6 py-8 sm:py-10 space-y-5">
           <p class="text-sm text-ink-muted leading-relaxed max-w-2xl">
-            Ideology particle complexes built from four or more compatible Atoms and scored directly against explicit question answers.
+            Ideology particle complexes built from compatible Atoms and scored directly against explicit question answers.
           </p>
 
           <!-- Search + Group Dropdown + Family Dropdown + Axis Dropdown + Closest Toggle -->
@@ -621,7 +622,7 @@ import {
                   type="button"
                   class="nha-btn nha-btn-sm"
                   [class]="ideologySort() === 'match'
-                    ? 'bg-cat-ideologies text-white'
+                    ? 'bg-cat-ideologies text-paper'
                     : 'bg-cat-ideologies-soft text-cat-ideologies hover:opacity-90'"
                   [attr.aria-pressed]="ideologySort() === 'match'"
                   (click)="toggleIdeologySort()"
@@ -640,7 +641,7 @@ import {
             <div class="grid grid-cols-1 md:grid-cols-2 gap-4">
               @for (item of visibleIdeologies(); track item.ideology.id) {
                 <article class="nha-card rounded-2xl overflow-hidden flex flex-col" [style.--c]="ideologyColor(item.ideology.id)">
-                  <div class="h-1.5 w-full" [style.background-color]="ideologyColor(item.ideology.id)" aria-hidden="true"></div>
+                  <div class="h-2 w-full" [style.background]="stripe(item.ideology.id, ideologyColor(item.ideology.id))" aria-hidden="true"></div>
                   <div class="p-5 flex-1 flex flex-col justify-between gap-4">
                     <div class="space-y-3">
                       <div class="flex items-start gap-3.5">
@@ -1249,6 +1250,8 @@ export class DataPage {
   atomName(id: string): string {
     return ATOM_MAP[id]?.name ?? id;
   }
+
+  readonly stripe = getAccentStripe;
 
   atomColor(id: string): string {
     return getAtomColor(id);

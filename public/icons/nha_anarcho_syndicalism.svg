@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000" viewBox="0 0 264.58333 264.58333" role="img" aria-label="Cog on red and black">
+  <circle cx="132.29167" cy="132.29167" r="125.37917" fill="#d11f2a"/>
+  <path d="M 220.94813 43.635210000000015 A 125.37917 125.37917 0 0 1 43.635210000000015 220.94813 Z" fill="#1c1c1f"/>
+  <g transform="translate(47.29167 47.29167) scale(1.7)"><circle cx="50" cy="50" r="27" fill="none" stroke="#ffffff" stroke-width="10"/><rect x="44" y="9" width="12" height="16" fill="#ffffff" transform="rotate(0 50 50)"/><rect x="44" y="9" width="12" height="16" fill="#ffffff" transform="rotate(45 50 50)"/><rect x="44" y="9" width="12" height="16" fill="#ffffff" transform="rotate(90 50 50)"/><rect x="44" y="9" width="12" height="16" fill="#ffffff" transform="rotate(135 50 50)"/><rect x="44" y="9" width="12" height="16" fill="#ffffff" transform="rotate(180 50 50)"/><rect x="44" y="9" width="12" height="16" fill="#ffffff" transform="rotate(225 50 50)"/><rect x="44" y="9" width="12" height="16" fill="#ffffff" transform="rotate(270 50 50)"/><rect x="44" y="9" width="12" height="16" fill="#ffffff" transform="rotate(315 50 50)"/><circle cx="50" cy="50" r="9" fill="#ffffff"/></g>
+  <circle cx="132.29167" cy="132.29167" r="125.37917" fill="none" stroke="#ffffff" stroke-width="5.29167"/>
+</svg>

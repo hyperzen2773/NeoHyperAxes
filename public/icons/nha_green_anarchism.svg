@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000" viewBox="0 0 264.58333 264.58333" role="img" aria-label="Leaf on green and black">
+  <circle cx="132.29167" cy="132.29167" r="125.37917" fill="#2a9d46"/>
+  <path d="M 220.94813 43.635210000000015 A 125.37917 125.37917 0 0 1 43.635210000000015 220.94813 Z" fill="#1c1c1f"/>
+  <g transform="translate(47.29167 47.29167) scale(1.7)"><path d="M50 8 Q88 40 50 82 Q12 40 50 8 Z" fill="#ffffff"/><path d="M50 28 V94 M50 52 L65 40 M50 64 L35 52" fill="none" stroke="#166534" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <circle cx="132.29167" cy="132.29167" r="125.37917" fill="none" stroke="#ffffff" stroke-width="5.29167"/>
+</svg>

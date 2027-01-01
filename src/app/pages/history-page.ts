@@ -5,7 +5,7 @@ import {BipolarLedger} from '../components/bipolar-ledger';
 import {EmblemIcon} from '../components/emblem-icon';
 import {DeckSlide, HorizontalDeck} from '../components/horizontal-deck';
 import {getIdeologyEmblem} from '../data/emblems';
-import {CATEGORY_COLORS, DEFAULT_FALLBACK_INK, getIdeologyColor} from '../data/palette';
+import {CATEGORY_COLORS, DEFAULT_FALLBACK_INK, getIdeologyColor, inkOn} from '../data/palette';
 import {QuizStore} from '../services/quiz-store';
 import {matchIdeologies} from '../services/scoring';
 import {formatDateTime} from '../utils/format';
@@ -76,7 +76,7 @@ import {formatDateTime} from '../utils/format';
                 <div class="flex flex-wrap items-center gap-2.5 w-full sm:w-auto">
                   <button
                     type="button"
-                    class="nha-btn nha-btn-sm bg-danger text-white hover:opacity-90"
+                    class="nha-btn nha-btn-sm bg-danger text-paper hover:opacity-90"
                     (click)="clearAll()"
                   >
                     Confirm Delete All
@@ -108,8 +108,9 @@ import {formatDateTime} from '../utils/format';
                         </div>
                       } @else {
                         <span
-                          class="w-11 h-11 rounded-xl flex items-center justify-center text-white font-display font-bold text-xs tabular-nums shrink-0"
+                          class="w-11 h-11 rounded-xl flex items-center justify-center font-display font-bold text-xs tabular-nums shrink-0"
                           [style.background-color]="run.accent"
+                          [style.color]="run.ink"
                         >
                           {{ run.similarity }}%
                         </span>
@@ -137,7 +138,7 @@ import {formatDateTime} from '../utils/format';
                           type="button"
                           class="nha-btn nha-btn-sm"
                           [class]="primaryId() === run.id
-                            ? 'bg-pole-a text-white'
+                            ? 'bg-pole-a text-paper'
                             : 'nha-btn-secondary'"
                           (click)="setPrimary(run.id)"
                         >
@@ -147,7 +148,7 @@ import {formatDateTime} from '../utils/format';
                           type="button"
                           class="nha-btn nha-btn-sm"
                           [class]="compareId() === run.id
-                            ? 'bg-pole-b text-white'
+                            ? 'bg-pole-b text-paper'
                             : 'nha-btn-secondary'"
                           (click)="setCompare(run.id)"
                         >
@@ -239,6 +240,7 @@ export class HistoryPage {
         emblem: top ? getIdeologyEmblem(top.ideology.id) : null,
         similarity: top ? top.similarity : 0,
         accent: top ? getIdeologyColor(top.ideology.id) : DEFAULT_FALLBACK_INK,
+        ink: inkOn(top ? getIdeologyColor(top.ideology.id) : DEFAULT_FALLBACK_INK),
         dateLabel: formatDateTime(snapshot.completedAt),
       };
     }),

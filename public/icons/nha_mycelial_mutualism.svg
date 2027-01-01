@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000" viewBox="0 0 264.58333 264.58333" role="img" aria-label="Mushroom network">
+  <circle cx="132.29167" cy="132.29167" r="125.37917" fill="#ef7d00"/>
+  <path d="M 220.94813 43.635210000000015 A 125.37917 125.37917 0 0 1 43.635210000000015 220.94813 Z" fill="#1c1c1f"/>
+  <g transform="translate(47.29167 47.29167) scale(1.7)"><rect x="43" y="44" width="14" height="30" rx="6" fill="#ffffff"/><path d="M16 48 Q18 14 50 14 Q82 14 84 48 Z" fill="#ffffff"/><path d="M50 74 Q36 78 22 92 M50 74 Q52 86 50 96 M50 74 Q66 78 80 90" fill="none" stroke="#ffffff" stroke-width="4" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <circle cx="132.29167" cy="132.29167" r="125.37917" fill="none" stroke="#ffffff" stroke-width="5.29167"/>
+</svg>

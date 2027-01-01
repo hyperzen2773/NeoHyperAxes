@@ -1,0 +1,5 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000" viewBox="0 0 264.58333 264.58333" role="img" aria-label="Rising market over globe">
+  <circle cx="132.29167" cy="132.29167" r="125.37917" fill="#1456a8"/>
+  <g transform="translate(47.29167 47.29167) scale(1.7)"><circle cx="50" cy="50" r="36" fill="none" stroke="#ffffff" stroke-width="3"/><path d="M14 50 H86 M50 14 Q24 50 50 86 Q76 50 50 14" fill="none" stroke="#ffffff" stroke-width="3" stroke-linecap="round" stroke-linejoin="round"/><path d="M16 74 L40 52 L54 62 L82 26" fill="none" stroke="#f2b705" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/><path d="M66 24 L84 23 L83 41" fill="none" stroke="#f2b705" stroke-width="8" stroke-linecap="round" stroke-linejoin="round"/></g>
+  <circle cx="132.29167" cy="132.29167" r="125.37917" fill="none" stroke="#ffffff" stroke-width="5.29167"/>
+</svg>

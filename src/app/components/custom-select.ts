@@ -73,20 +73,20 @@ let nextPortalSeq = 0;
             <app-emblem-icon
               [emblem]="emb"
               [size]="16"
-              [style.color]="selOpt.color ?? null"
+              [style.--c]="selOpt.color ?? null" [class.nha-tint-text]="!!(selOpt.color ?? null)"
             />
           } @else if (selOpt.icon; as ic) {
             <mat-icon
               translate="no"
               class="notranslate text-[15px]! w-[15px]! h-[15px]! leading-[15px]! shrink-0"
-              [style.color]="selOpt.color ?? null"
+              [style.--c]="selOpt.color ?? null" [class.nha-tint-text]="!!(selOpt.color ?? null)"
             >{{ ic }}</mat-icon>
           }
         }
         <span
           class="truncate"
           [class]="hasSelection() ? 'text-ink' : 'text-ink-muted'"
-          [style.color]="triggerOption()?.color && tintSelected() ? triggerOption()?.color : null"
+          [style.--c]="triggerOption()?.color && tintSelected() ? triggerOption()?.color : null" [class.nha-tint-text]="!!(triggerOption()?.color && tintSelected() ? triggerOption()?.color : null)"
         >
           {{ triggerLabel() }}
         </span>
@@ -148,12 +148,12 @@ let nextPortalSeq = 0;
                           <mat-icon
                             translate="no"
                             class="notranslate text-[14px]! w-3.5! h-3.5! leading-3.5! shrink-0"
-                            [style.color]="selectedFilterOption(flt)?.color ?? null"
+                            [style.--c]="selectedFilterOption(flt)?.color ?? null" [class.nha-tint-text]="!!(selectedFilterOption(flt)?.color ?? null)"
                           >{{ fic }}</mat-icon>
                         }
                         <span
                           class="truncate max-w-[140px]"
-                          [style.color]="selectedFilterOption(flt)?.color && flt.tintSelected ? selectedFilterOption(flt)?.color : null"
+                          [style.--c]="selectedFilterOption(flt)?.color && flt.tintSelected ? selectedFilterOption(flt)?.color : null" [class.nha-tint-text]="!!(selectedFilterOption(flt)?.color && flt.tintSelected ? selectedFilterOption(flt)?.color : null)"
                         >
                           {{ selectedFilterLabel(flt) }}
                         </span>
@@ -227,19 +227,19 @@ let nextPortalSeq = 0;
                     [emblem]="emb"
                     [size]="16"
                     class="mt-0.5"
-                    [style.color]="opt.color ?? null"
+                    [style.--c]="opt.color ?? null" [class.nha-tint-text]="!!(opt.color ?? null)"
                   />
                 } @else if (opt.icon; as ic) {
                   <mat-icon
                     translate="no"
                     class="notranslate text-[15px]! w-[15px]! h-[15px]! leading-[15px]! shrink-0 mt-0.5"
-                    [style.color]="opt.color ?? null"
+                    [style.--c]="opt.color ?? null" [class.nha-tint-text]="!!(opt.color ?? null)"
                   >{{ ic }}</mat-icon>
                 }
                 <div class="min-w-0 flex-1 space-y-0.5">
                   <div
                     class="text-xs font-display font-semibold whitespace-normal break-words"
-                    [style.color]="opt.color && tintSelected() ? opt.color : null"
+                    [style.--c]="opt.color && tintSelected() ? opt.color : null" [class.nha-tint-text]="!!(opt.color && tintSelected() ? opt.color : null)"
                   >
                     {{ opt.label }}
                   </div>
@@ -317,12 +317,12 @@ let nextPortalSeq = 0;
                     <mat-icon
                       translate="no"
                       class="notranslate text-[14px]! w-3.5! h-3.5! leading-3.5! shrink-0"
-                      [style.color]="fopt.color ?? null"
+                      [style.--c]="fopt.color ?? null" [class.nha-tint-text]="!!(fopt.color ?? null)"
                     >{{ fi }}</mat-icon>
                   }
                   <span
                     class="text-xs font-display font-semibold whitespace-normal break-words"
-                    [style.color]="fopt.color && flt.tintSelected ? fopt.color : null"
+                    [style.--c]="fopt.color && flt.tintSelected ? fopt.color : null" [class.nha-tint-text]="!!(fopt.color && flt.tintSelected ? fopt.color : null)"
                   >
                     {{ fopt.label }}
                   </span>

@@ -9,7 +9,7 @@ import {
 import {Router, RouterLink} from '@angular/router';
 import {MatIconModule} from '@angular/material/icon';
 import {AXIS_MAP} from '../data/axes';
-import {DEFAULT_FALLBACK_INK, getAxisColor, getGroupColor} from '../data/palette';
+import {DEFAULT_FALLBACK_INK, getAxisColor, getGroupColor, inkOn} from '../data/palette';
 import {getShuffledOptionsForQuestion, QUESTION_MAP} from '../data/questions';
 import {DeckNavState} from '../services/deck-nav';
 import {QuizStore} from '../services/quiz-store';
@@ -316,7 +316,7 @@ type NavFilter = 'all' | 'unanswered';
               <button
                 type="button"
                 class="nha-btn nha-btn-sm"
-                [class]="navFilter() === 'unanswered' ? 'bg-cat-axes text-white' : 'nha-btn-secondary'"
+                [class]="navFilter() === 'unanswered' ? 'bg-cat-axes text-paper' : 'nha-btn-secondary'"
                 [attr.aria-pressed]="navFilter() === 'unanswered'"
                 (click)="toggleLeftFilter()"
               >
@@ -333,6 +333,7 @@ type NavFilter = 'all' | 'unanswered';
                     type="button"
                     class="h-9 text-xs font-display font-semibold tabular-nums rounded-lg transition-colors cursor-pointer"
                     [style.--c]="entry.axisColor"
+                    [style.--on]="inkOn(entry.axisColor)"
                     [class]="navButtonClass(entry.qId, entry.index)"
                     [attr.aria-label]="'Go to question ' + (entry.index + 1) + ' (' + entry.axisName + ')'"
                     [attr.title]="entry.axisName"
@@ -628,6 +629,8 @@ export class QuizPage {
   toggleLeftFilter(): void {
     this.navFilter.update((curr) => (curr === 'unanswered' ? 'all' : 'unanswered'));
   }
+
+  readonly inkOn = inkOn;
 
   navButtonClass(qId: string, index: number): string {
     const session = this.store.activeSession();

@@ -16,7 +16,11 @@ import {
   IDEOLOGY_COLORS,
   POLE_COLORS,
   VALUE_COLORS,
+  contrastRatio,
+  inkOn,
+  readableOn,
 } from '../data/palette';
+import {findTradition, TRADITIONS} from '../data/traditions';
 import {AxisId, AxisScore, QuizMode} from '../data/models';
 import {
   ALL_QUESTIONS,
@@ -663,4 +667,40 @@ describe('QuizStore shared result isolation', () => {
     store.clearSharedResult();
     expect(store.sharedResult()).toBeNull();
   });
+});
+
+describe('color accents', () => {
+  const surfaces = ['#ffffff', '#14161c'];
+  const colors = [
+    ...Object.values(ATOM_COLORS),
+    ...Object.values(VALUE_COLORS),
+    ...Object.values(IDEOLOGY_COLORS),
+  ];
+
+  it('derives readable text and solid-fill ink for every entity color', () => {
+    for (const color of new Set(colors)) {
+      expect(contrastRatio(inkOn(color), color)).toBeGreaterThanOrEqual(4.5);
+      for (const surface of surfaces) {
+        expect(contrastRatio(readableOn(color, surface), surface)).toBeGreaterThanOrEqual(4.5);
+      }
+    }
+  });
+
+  it.each([
+    ['anarcho-capitalism', '#f2b705'],
+    ['anarcho-syndicalism', '#d11f2a'],
+    ['green anarchism', '#2a9d46'],
+    ['mutualism', '#ef7d00'],
+    ['social democracy', '#e23d68'],
+    ['national conservatism', '#1456a8'],
+  ])('resolves %s to its tradition color', (name, color) => {
+    expect(findTradition(name)?.primary).toBe(color);
+  });
+
+  it.each(['participatory democracy', 'confiscatory taxation', 'shareholder primacy'])(
+    'ignores keywords buried inside words in %s',
+    (name) => {
+      expect(findTradition(name)?.primary).not.toBe(TRADITIONS.monarchism.primary);
+    },
+  );
 });

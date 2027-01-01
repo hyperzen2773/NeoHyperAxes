@@ -88,7 +88,7 @@ interface LedgerGroup {
           <button
             type="button"
             class="px-3 py-1.5 text-xs font-display font-semibold whitespace-nowrap shrink-0 rounded-lg transition-colors cursor-pointer"
-            [class]="sortBy() === 'chapter' ? 'bg-cat-groups text-white' : 'text-ink-muted hover:text-cat-groups'"
+            [class]="sortBy() === 'chapter' ? 'bg-cat-groups text-paper' : 'text-ink-muted hover:text-cat-groups'"
             (click)="sortBy.set('chapter')"
           >
             By Group
@@ -96,7 +96,7 @@ interface LedgerGroup {
           <button
             type="button"
             class="px-3 py-1.5 text-xs font-display font-semibold whitespace-nowrap shrink-0 rounded-lg transition-colors cursor-pointer"
-            [class]="sortBy() === 'displacement' ? 'bg-cat-axes text-white' : 'text-ink-muted hover:text-cat-axes'"
+            [class]="sortBy() === 'displacement' ? 'bg-cat-axes text-paper' : 'text-ink-muted hover:text-cat-axes'"
             (click)="sortBy.set('displacement')"
           >
             Strongest
@@ -105,7 +105,7 @@ interface LedgerGroup {
             <button
               type="button"
               class="px-3 py-1.5 text-xs font-display font-semibold whitespace-nowrap shrink-0 rounded-lg transition-colors cursor-pointer"
-              [class]="sortBy() === 'divergence' ? 'bg-cat-ideologies text-white' : 'text-ink-muted hover:text-cat-ideologies'"
+              [class]="sortBy() === 'divergence' ? 'bg-cat-ideologies text-paper' : 'text-ink-muted hover:text-cat-ideologies'"
               (click)="sortBy.set('divergence')"
             >
               Largest Diff
@@ -114,7 +114,7 @@ interface LedgerGroup {
             <button
               type="button"
               class="px-3 py-1.5 text-xs font-display font-semibold whitespace-nowrap shrink-0 rounded-lg transition-colors cursor-pointer"
-              [class]="sortBy() === 'divergence' ? 'bg-cat-ideologies text-white' : 'text-ink-muted hover:text-cat-ideologies'"
+              [class]="sortBy() === 'divergence' ? 'bg-cat-ideologies text-paper' : 'text-ink-muted hover:text-cat-ideologies'"
               (click)="sortBy.set('divergence')"
             >
               Largest Gap
