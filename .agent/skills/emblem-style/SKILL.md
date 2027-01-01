@@ -17,6 +17,8 @@ Every emblem SVG in `public/icons/` MUST conform to these exact measurements:
   - Original Inkscape `nbv_*.svg` files encode this via inline CSS (`style="...stroke-width:5.29167..."`).
   - Wrapped Wikimedia SVGs encode this via XML attribute (`stroke-width="5.29167"`).
 
+Exception: upstream NeoBetterValues artwork supplied as PNG, or as SVG with an embedded image, is stored as a transparent 256 px `nbv_*.png` without redrawing. `scripts/sync-nbv-icons.py` creates both formats.
+
 ## 2. Color and Contrast Formula
 
 - **Flat saturated fills**: Prefer solid fills over gradients (54/66 original NBV badges use zero gradients).

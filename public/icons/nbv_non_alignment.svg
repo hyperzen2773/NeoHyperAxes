@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000" viewBox="0 0 264.58333 264.58333" role="img" aria-label="non alignment">
+  <g transform="translate(6.9125 6.9125) scale(0.48976238)">
+    <circle cx="256" cy="256" r="256" fill="#000" /><circle cx="256" cy="256" r="244" fill="#fff" /><circle cx="256" cy="256" r="232" fill="#3a6a8a" /><circle cx="256" cy="256" r="212" fill="none" stroke="#7194ab" stroke-width="5" /><g fill="#fff" stroke="#fff" stroke-width="0" transform="translate(111.00 111.00) scale(0.5664)"><path d="M199.256 74.5v285H27.744l25.998 78H380.255l104-78h-267v-285h-18zm18 18c36.787 88.85 64.94 216 0 250h208c22-34-11.905-164.76-208-250zm-36 0c-33.046 69.333-50 200-144 250h144v-250z" /></g>
+  </g>
+  <circle cx="132.29167" cy="132.29167" r="125.37917" fill="none" stroke="#000" stroke-width="5.29167"/>
+</svg>
