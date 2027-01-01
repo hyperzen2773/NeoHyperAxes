@@ -49,6 +49,15 @@ for (const [category, keys] of Object.entries(categories)) {
   for (const key of keys) categoryOf.set(key, categoryNames.indexOf(category));
 }
 
+function iconFile(iconKey) {
+  return ['svg', 'png'].map((ext) => `${iconKey}.${ext}`).find((file) => existsSync(`${ICONS}/${file}`));
+}
+
+function registeredIcon(key) {
+  const iconKey = `nbv_${key.toLowerCase()}`;
+  return iconFile(iconKey) ? iconKey : undefined;
+}
+
 // Existing order is preserved so ideology fingerprints stay stable across syncs.
 const knownValues = new Set(oldValues.map(([key]) => key));
 const addedValues = [...categoryOf.keys()].filter((key) => !knownValues.has(key));
@@ -56,7 +65,7 @@ const removedValues = oldValues.map(([key]) => key).filter((key) => !categoryOf.
 const values = [
   ...oldValues.filter(([key]) => categoryOf.has(key)),
   ...addedValues.map((key) => [key, undefined, `nbv_${key}`]),
-].map(([key, , iconKey]) => [key, categoryOf.get(key), iconKey]);
+].map(([key, , iconKey]) => [key, categoryOf.get(key), iconKey ?? registeredIcon(key)]);
 const indexOf = new Map(values.map(([key], index) => [key, index]));
 
 function ideologyKeys(name) {
@@ -139,10 +148,10 @@ for (const key of removedValues) {
 }
 for (const [key, , iconKey] of values) {
   if (!iconKey || !names[key]) continue;
-  const line = `\n  ${iconKey}: nbv(${quote(iconKey)}, ${quote(names[key])}, ${quote(`NeoBetterValues ${names[key]} Medallion`)}, ${quote(`${iconKey}.svg`)}),`;
+  const line = `\n  ${iconKey}: nbv(${quote(iconKey)}, ${quote(names[key])}, ${quote(`NeoBetterValues ${names[key]} Medallion`)}, ${quote(iconFile(iconKey) ?? `${iconKey}.svg`)}),`;
   const pattern = new RegExp(`\\n  ${iconKey}: nbv\\(.*`);
   if (pattern.test(emblems)) emblems = emblems.replace(pattern, () => line);
-  else if (addedValues.includes(key)) emblems = emblems.replace('\n  nbv_na: {', () => `${line}\n  nbv_na: {`);
+  else emblems = emblems.replace('\n  nbv_na: {', () => `${line}\n  nbv_na: {`);
 }
 writeFileSync(emblemsPath, emblems);
 
@@ -163,6 +172,6 @@ console.log({
     (name) => !ideologyDescriptions.includes(`${quote(name)}:`) && !ideologyDescriptions.includes(`\n  ${name}:`),
   ),
   missingIcons: values
-    .filter(([, , iconKey]) => iconKey && !existsSync(`${ICONS}/${iconKey}.svg`))
+    .filter(([, , iconKey]) => iconKey && !iconFile(iconKey))
     .map(([key]) => key),
 });
