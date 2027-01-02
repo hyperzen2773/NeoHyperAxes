@@ -1,21 +1,37 @@
 // Writes public/icons/nha_*.svg and src/app/data/original-emblems.ts. Run from the repository root.
 import {writeFileSync} from 'node:fs';
+import {createRequire} from 'node:module';
 import {EMBLEM_DESIGNS} from './emblem-designs.mjs';
+
+const {icons} = createRequire(import.meta.url)('@iconify-json/game-icons/icons.json');
 
 const C = 132.29167;
 const R = 125.37917;
-const EDGE = (R * Math.SQRT1_2).toFixed(5);
+const EDGE = R * Math.SQRT1_2;
+const at = (n) => n.toFixed(5);
 
-for (const {id, label, disc, half, ring, art} of EMBLEM_DESIGNS) {
+function glyph({id, icon, art, fg}) {
+  if (art) return art;
+  if (!icons[icon]) throw new Error(`${id}: unknown game-icons glyph "${icon}"`);
+  return icons[icon].body.replaceAll('currentColor', fg);
+}
+
+for (const design of EMBLEM_DESIGNS) {
+  const {id, label, disc, half, bleed} = design;
   const split = half
-    ? `\n  <path d="M ${C + +EDGE} ${C - +EDGE} A ${R} ${R} 0 0 1 ${C - +EDGE} ${C + +EDGE} Z" fill="${half}"/>`
+    ? `\n  <path d="M ${at(C + EDGE)} ${at(C - EDGE)} A ${R} ${R} 0 0 1 ${at(C - EDGE)} ${at(C + EDGE)} Z" fill="${half}"/>`
     : '';
+  const field = bleed
+    ? `<clipPath id="field"><circle cx="${C}" cy="${C}" r="${R}"/></clipPath>
+  <g clip-path="url(#field)"><g transform="translate(6.91250 6.91250) scale(0.48976)">${glyph(design)}</g></g>`
+    : `<g transform="translate(52.29167 52.29167) scale(0.31250)">${glyph(design)}</g>`;
   writeFileSync(
     `public/icons/nha_${id.replaceAll('-', '_')}.svg`,
     `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000" viewBox="0 0 264.58333 264.58333" role="img" aria-label="${label}">
   <circle cx="${C}" cy="${C}" r="${R}" fill="${disc}"/>${split}
-  <g transform="translate(47.29167 47.29167) scale(1.7)">${art}</g>
-  <circle cx="${C}" cy="${C}" r="${R}" fill="none" stroke="${ring}" stroke-width="5.29167"/>
+  ${field}
+  <circle cx="${C}" cy="${C}" r="117" fill="none" stroke="#f7f4ec" stroke-width="5.29167"/>
+  <circle cx="${C}" cy="${C}" r="${R}" fill="none" stroke="#111113" stroke-width="5.29167"/>
 </svg>
 `,
   );

@@ -79,7 +79,7 @@ const ORIGINAL_GLYPHS: Readonly<Record<string, GlyphDef>> = Object.fromEntries(
       key: originalKey(id),
       label,
       origin: 'Original NeoHyperAxes medallion',
-      source: 'NeoHyperAxes (CC BY-NC-SA 4.0)',
+      source: 'NeoHyperAxes, glyphs from Game-icons.net (CC BY 3.0)',
       license: 'CC BY-NC-SA 4.0',
       file: `icons/${originalKey(id)}.svg`,
       style: 'original',

@@ -1,72 +1,80 @@
-// Original NeoHyperAxes medallions. Shapes are drawn on a 100x100 field centered inside the disc.
-const star = (cx, cy, r, fill) => {
-  const points = Array.from({length: 10}, (_, i) => {
-    const radius = i % 2 === 0 ? r : r * 0.4;
-    const angle = -Math.PI / 2 + (i * Math.PI) / 5;
-    return `${(cx + radius * Math.cos(angle)).toFixed(1)},${(cy + radius * Math.sin(angle)).toFixed(1)}`;
-  });
-  return `<polygon points="${points.join(' ')}" fill="${fill}"/>`;
-};
-const line = (d, color, width) =>
-  `<path d="${d}" fill="none" stroke="${color}" stroke-width="${width}" stroke-linecap="round" stroke-linejoin="round"/>`;
-const shape = (d, fill) => `<path d="${d}" fill="${fill}"/>`;
-const dot = (cx, cy, r, fill) => `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${fill}"/>`;
-const box = (x, y, w, h, fill, rx = 0) =>
-  `<rect x="${x}" y="${y}" width="${w}" height="${h}" rx="${rx}" fill="${fill}"/>`;
+// NeoHyperAxes medallions in the NeoBetterValues badge language: a deep disc, a hard ring pair, one glyph.
+// `icon` names a Game-icons.net glyph; `art` is hand-drawn geometry on the same 512x512 field.
+const RED = '#8f1d2c';
+const BLACK = '#1f1f22';
+const NAVY = '#16284f';
+const BLUE = '#2f4586';
+const GREEN = '#1f5138';
+const BROWN = '#6f341b';
+const PURPLE = '#4e2f6b';
+const TEAL = '#14505a';
+const ROSE = '#a32648';
+const ORANGE = '#b45a0c';
+const OCHRE = '#a5780d';
+const WHITE = '#f7f4ec';
+const GOLD = '#f0c33c';
 
-const WHITE = '#ffffff';
-const BLACK = '#1c1c1f';
-const RED = '#d11f2a';
-const GOLD = '#f2b705';
-const GREEN = '#2a9d46';
+const rotate = (angle, body) => `<g transform="rotate(${angle} 256 256)">${body}</g>`;
+const bar = (x, y, w, h, fill) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}"/>`;
+
+const fascesRods =
+  [196, 226, 256, 286].map((x) => bar(x, 60, 24, 392, GOLD)).join('') +
+  [110, 250, 390].map((y) => bar(186, y, 134, 18, BLACK) + bar(190, y + 4, 126, 10, WHITE)).join('') +
+  `<path d="M310 112 H344 Q372 78 420 66 Q398 140 420 214 Q372 202 344 168 H310 Z" fill="${WHITE}"/>`;
+
+const fasces = `<g transform="translate(256 256) scale(1.18) translate(-303 -256)">${fascesRods}</g>`;
+
+const arrow = rotate(
+  0,
+  `<path d="M248 70 H264 V430 H248 Z M256 28 L284 92 H228 Z M256 400 L296 468 L256 446 L216 468 Z" fill="${WHITE}"/>`,
+);
+const yokeAndArrows =
+  [-36, -18, 0, 18, 36].map((a) => rotate(a, arrow)).join('') +
+  `<path d="M70 190 H442 V236 H396 Q392 372 256 380 Q120 372 116 236 H70 Z M164 236 Q170 324 256 330 Q342 324 348 236 Z" fill="${WHITE}" fill-rule="evenodd" stroke="${RED}" stroke-width="10"/>`;
+
+const grid =
+  [140, 244, 348].map((x) => bar(x, 72, 24, 368, WHITE)).join('') +
+  [140, 244, 348].map((y) => bar(72, y, 368, 24, WHITE)).join('');
+
+const star = `<polygon points="256,40 307,196 472,196 339,294 389,450 256,354 123,450 173,294 40,196 205,196" fill="#c2202f"/>`;
+
+const sigma = `<path d="M128 72 H390 V158 H362 Q352 118 300 118 H212 L300 252 L206 394 H310 Q362 394 374 350 H402 L390 440 H122 V420 L236 258 L128 94 Z" fill="${NAVY}"/>`;
+
+const crownAndCross =
+  `<path d="M232 226 H280 V280 H348 V328 H280 V460 H232 V328 H164 V280 H232 Z" fill="${WHITE}"/>` +
+  `<path d="M108 206 L92 74 L174 136 L256 42 L338 136 L420 74 L404 206 Z" fill="${GOLD}"/>`;
+
+const imperialBands = bar(-80, -80, 672, 256, BLACK) + bar(-80, 176, 672, 160, WHITE) + bar(-80, 336, 672, 256, RED);
 
 export const EMBLEM_DESIGNS = [
-  {id: 'golden-liberty', label: 'Crown over sabres', disc: '#b3122e', ring: GOLD,
-    art: line('M22 84 Q50 70 78 46', WHITE, 7) + line('M78 84 Q50 70 22 46', WHITE, 7) + shape('M24 46 L20 16 L36 30 L50 10 L64 30 L80 16 L76 46 Z', GOLD)},
-  {id: 'social-democracy', label: 'Red rose', disc: '#e23d68', ring: WHITE,
-    art: line('M50 54 V92', '#14532d', 7) + shape('M50 74 Q30 78 24 62 Q44 58 50 74 Z', GREEN) + dot(50, 32, 26, WHITE) + line('M50 32 q8 -2 6 6 q-6 8 -14 1 q-6 -12 6 -16 q16 -3 17 11 q-1 18 -18 17', '#e23d68', 4)},
-  {id: 'christian-democracy', label: 'Cross over rising sun', disc: '#ef7d00', ring: WHITE,
-    art: shape('M14 82 A36 36 0 0 1 86 82 Z', GOLD) + box(43, 10, 14, 72, WHITE, 2) + box(26, 28, 48, 14, WHITE, 2)},
-  {id: 'anarcho-capitalism', label: 'Coin on black and gold', disc: GOLD, half: BLACK, ring: WHITE,
-    art: dot(50, 50, 30, WHITE) + dot(50, 50, 23, GOLD) + line('M59 41 Q50 32 42 40 Q38 49 50 50 Q62 52 58 61 Q50 69 40 59 M50 30 V70', BLACK, 5)},
-  {id: 'anarcho-syndicalism', label: 'Cog on red and black', disc: RED, half: BLACK, ring: WHITE,
-    art: `<circle cx="50" cy="50" r="27" fill="none" stroke="${WHITE}" stroke-width="10"/>` + [0, 45, 90, 135, 180, 225, 270, 315].map((a) => `<rect x="44" y="9" width="12" height="16" fill="${WHITE}" transform="rotate(${a} 50 50)"/>`).join('') + dot(50, 50, 9, WHITE)},
-  {id: 'mycelial-mutualism', label: 'Mushroom network', disc: '#ef7d00', half: BLACK, ring: WHITE,
-    art: box(43, 44, 14, 30, WHITE, 6) + shape('M16 48 Q18 14 50 14 Q82 14 84 48 Z', WHITE) + line('M50 74 Q36 78 22 92 M50 74 Q52 86 50 96 M50 74 Q66 78 80 90', WHITE, 4)},
-  {id: 'green-anarchism', label: 'Leaf on green and black', disc: GREEN, half: BLACK, ring: WHITE,
-    art: shape('M50 8 Q88 40 50 82 Q12 40 50 8 Z', WHITE) + line('M50 28 V94 M50 52 L65 40 M50 64 L35 52', '#166534', 4)},
-  {id: 'classical-liberalism', label: 'Torch of liberty', disc: GOLD, ring: WHITE,
-    art: shape('M50 6 Q74 30 62 44 Q58 50 50 50 Q40 50 37 42 Q30 28 50 6 Z', RED) + box(32, 52, 36, 9, BLACK, 2) + shape('M39 61 H61 L54 94 H46 Z', BLACK)},
-  {id: 'neoliberalism', label: 'Rising market over globe', disc: '#1456a8', ring: WHITE,
-    art: `<circle cx="50" cy="50" r="36" fill="none" stroke="${WHITE}" stroke-width="3"/>` + line('M14 50 H86 M50 14 Q24 50 50 86 Q76 50 50 14', WHITE, 3) + line('M16 74 L40 52 L54 62 L82 26', GOLD, 8) + line('M66 24 L84 23 L83 41', GOLD, 8)},
-  {id: 'ujamaa', label: 'Village household', disc: '#0b7a3b', ring: GOLD,
-    art: shape('M14 44 L50 10 L86 44 Z', GOLD) + box(24, 44, 52, 10, WHITE) + [28, 50, 72].map((x) => dot(x, 66, 8, WHITE) + shape(`M${x - 11} 92 Q${x} 66 ${x + 11} 92 Z`, WHITE)).join('')},
-  {id: 'seasteading', label: 'Platform at sea', disc: '#0284c7', ring: WHITE,
-    art: box(28, 20, 16, 26, WHITE) + box(50, 30, 22, 16, WHITE) + box(16, 46, 68, 10, GOLD, 2) + box(26, 56, 7, 20, WHITE) + box(67, 56, 7, 20, WHITE) + line('M8 78 q10.5 -10 21 0 t21 0 t21 0 t21 0', WHITE, 6)},
-  {id: 'pirate-politics', label: 'Open sail', disc: '#7b3fa0', ring: WHITE,
-    art: box(47, 10, 5, 68, WHITE) + shape('M52 14 Q92 40 52 66 Z', WHITE) + shape('M47 24 Q20 44 47 66 Z', '#f59e0b') + shape('M14 74 H86 L72 92 H28 Z', WHITE)},
-  {id: 'world-federalism', label: 'Federated globe', disc: '#4a90d9', ring: WHITE,
-    art: dot(50, 50, 24, WHITE) + line('M26 50 H74 M50 26 Q34 50 50 74 Q66 50 50 26', '#1456a8', 3) + [0, 60, 120, 180, 240, 300].map((a) => `<g transform="rotate(${a} 50 50)">${star(50, 10, 9, WHITE)}</g>`).join('')},
-  {id: 'pan-africanism', label: 'Red, black and green with star', disc: BLACK, ring: GOLD,
-    art: box(6, 14, 88, 24, RED, 3) + box(6, 62, 88, 24, GREEN, 3) + star(50, 50, 22, GOLD)},
-  {id: 'chartism', label: 'Petition scroll', disc: '#166534', ring: WHITE,
-    art: box(24, 18, 52, 64, '#f5ecd5', 3) + box(18, 12, 64, 12, WHITE, 6) + box(18, 76, 64, 12, WHITE, 6) + line('M34 36 H66 M34 47 H66 M34 58 H66 M34 69 H52', BLACK, 4)},
-  {id: 'jacobinism', label: 'Phrygian cap and cockade', disc: '#14387f', ring: WHITE,
-    art: shape('M18 76 Q14 34 46 18 Q74 4 88 30 Q72 24 66 34 Q84 52 82 76 Z', RED) + box(16, 74, 68, 12, RED, 3) + dot(36, 62, 13, '#14387f') + dot(36, 62, 9, WHITE) + dot(36, 62, 4.5, RED)},
-  {id: 'deep-ecology', label: 'Mountain and sun', disc: '#14532d', ring: WHITE,
-    art: dot(68, 26, 13, GOLD) + shape('M6 82 L38 30 L70 82 Z', WHITE) + shape('M44 82 L68 48 L94 82 Z', '#86c79a')},
-  {id: 'crypto-anarchism', label: 'Private key', disc: BLACK, ring: '#39d353',
-    art: `<circle cx="34" cy="50" r="17" fill="none" stroke="#39d353" stroke-width="9"/>` + line('M51 50 H88 M74 50 V66 M87 50 V62', '#39d353', 9)},
-  {id: 'network-state', label: 'Connected nodes', disc: '#312e81', ring: '#22d3ee',
-    art: line('M50 50 L50 14 M50 50 L83 38 M50 50 L72 82 M50 50 L28 82 M50 50 L17 38 M50 14 L83 38 L72 82 L28 82 L17 38 Z', '#22d3ee', 3.5) + [[50, 14], [83, 38], [72, 82], [28, 82], [17, 38]].map(([x, y]) => dot(x, y, 8, WHITE)).join('') + dot(50, 50, 13, GOLD)},
-  {id: 'monetarism', label: 'Measured money stock', disc: '#0f766e', ring: GOLD,
-    art: [[18, 62], [42, 46], [66, 30]].map(([x, top]) => Array.from({length: Math.round((84 - top) / 9)}, (_, i) => box(x - 2, 78 - i * 9, 20, 7, GOLD, 3)).join('')).join('') + line('M14 42 L46 26 L84 10', WHITE, 5)},
-  {id: 'cooperativism', label: 'Twin pines', disc: GOLD, ring: WHITE,
-    art: [32, 68].map((x) => shape(`M${x} 12 L${x + 20} 46 H${x + 9} L${x + 22} 70 H${x - 22} L${x - 9} 46 H${x - 20} Z`, '#14532d') + box(x - 4, 70, 8, 18, '#14532d')).join('')},
-  {id: 'swadeshi', label: 'Spinning wheel', disc: '#ef7d00', ring: '#138808',
-    art: `<circle cx="38" cy="50" r="28" fill="none" stroke="${WHITE}" stroke-width="6"/>` + [0, 30, 60, 90, 120, 150].map((a) => `<path d="M38 23 V77" stroke="${WHITE}" stroke-width="2.5" transform="rotate(${a} 38 50)"/>`).join('') + dot(38, 50, 6, WHITE) + line('M38 22 L84 60 M38 78 L84 68 M20 88 H92 M84 58 V88', WHITE, 4)},
-  {id: 'lunar-commonwealth', label: 'Crescent and habitat', disc: '#0b1026', ring: '#cbd5e1',
-    art: shape('M62 8 A26 26 0 1 0 88 46 A20 20 0 0 1 62 8 Z', '#e2e8f0') + shape('M16 82 A30 30 0 0 1 76 82 Z', '#38bdf8') + box(8, 82, 84, 7, WHITE, 3) + star(24, 24, 7, GOLD)},
-  {id: 'zapatismo', label: 'Red star on black', disc: BLACK, ring: RED,
-    art: star(50, 52, 46, RED)},
+  {id: 'golden-liberty', label: 'Crowned eagle', icon: 'eagle-emblem', disc: RED, fg: GOLD},
+  {id: 'social-democracy', label: 'Red rose', icon: 'rose', disc: ROSE, fg: WHITE},
+  {id: 'christian-democracy', label: 'Church', icon: 'church', disc: ORANGE, fg: WHITE},
+  {id: 'anarcho-capitalism', label: 'Coins on black and gold', icon: 'two-coins', disc: OCHRE, half: BLACK, fg: WHITE},
+  {id: 'anarcho-syndicalism', label: 'Cog on red and black', icon: 'cog', disc: RED, half: BLACK, fg: WHITE},
+  {id: 'mycelial-mutualism', label: 'Mushroom cluster', icon: 'mushroom-gills', disc: ORANGE, half: BLACK, fg: WHITE},
+  {id: 'green-anarchism', label: 'Oak leaf on green and black', icon: 'oak-leaf', disc: GREEN, half: BLACK, fg: WHITE},
+  {id: 'classical-liberalism', label: 'Torch of liberty', icon: 'torch', disc: OCHRE, fg: BLACK},
+  {id: 'neoliberalism', label: 'World market', icon: 'globe', disc: BLUE, fg: WHITE},
+  {id: 'ujamaa', label: 'Village', icon: 'huts-village', disc: GREEN, fg: GOLD},
+  {id: 'seasteading', label: 'Offshore platform', icon: 'oil-rig', disc: TEAL, fg: WHITE},
+  {id: 'pirate-politics', label: 'Pirate flag', icon: 'pirate-flag', disc: PURPLE, fg: WHITE},
+  {id: 'world-federalism', label: 'One world', icon: 'earth-africa-europe', disc: BLUE, fg: WHITE},
+  {id: 'pan-africanism', label: 'Africa', icon: 'africa', disc: BLACK, fg: GOLD},
+  {id: 'chartism', label: 'Charter scroll', icon: 'scroll-unfurled', disc: GREEN, fg: WHITE},
+  {id: 'jacobinism', label: 'Phrygian cap', icon: 'phrygian-cap', disc: NAVY, fg: WHITE},
+  {id: 'deep-ecology', label: 'Pine forest', icon: 'pine-tree', disc: GREEN, fg: WHITE},
+  {id: 'crypto-anarchism', label: 'Skeleton key', icon: 'skeleton-key', disc: BLACK, fg: GOLD},
+  {id: 'network-state', label: 'Mesh network', icon: 'mesh-network', disc: PURPLE, fg: WHITE},
+  {id: 'monetarism', label: 'Money supply', icon: 'coins-pile', disc: TEAL, fg: GOLD},
+  {id: 'cooperativism', label: 'Handshake', icon: 'shaking-hands', disc: BROWN, fg: WHITE},
+  {id: 'swadeshi', label: 'Spinning wheel', icon: 'spinning-wheel', disc: ORANGE, fg: WHITE},
+  {id: 'lunar-commonwealth', label: 'Moon in orbit', icon: 'moon-orbit', disc: NAVY, fg: WHITE},
+  {id: 'zapatismo', label: 'Red star on black', art: star, disc: BLACK},
+  {id: 'italian-fascism', label: 'Fasces', art: fasces, disc: BLACK},
+  {id: 'falangism', label: 'Yoke and arrows', art: yokeAndArrows, disc: RED},
+  {id: 'legionarianism', label: 'Iron Guard cross', art: grid, disc: GREEN},
+  {id: 'brazilian-integralism', label: 'Integralist sigma', art: sigma, disc: WHITE},
+  {id: 'rexism', label: 'Crown and cross', art: crownAndCross, disc: RED},
+  {id: 'national-socialism', label: 'Black, white and red bands', art: imperialBands, disc: BLACK, bleed: true},
 ];
