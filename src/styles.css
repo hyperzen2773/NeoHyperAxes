@@ -39,11 +39,11 @@
   --nha-faint: #727682;
 
   /* 5 Group tones synced with src/app/data/palette.ts */
-  --grp-governance: #1d4ed8;
-  --grp-economy: #d97706;
-  --grp-society: #be123c;
-  --grp-ethics: #6d28d9;
-  --grp-philosophy: #047857;
+  --grp-governance: #3a4a92;
+  --grp-economy: #d08a1f;
+  --grp-society: #b1303f;
+  --grp-ethics: #5b3a7a;
+  --grp-philosophy: #2e6b4f;
 
   /* 5 Category scale tokens: Groups, Axes, Values, Ideologies, Pole */
   --nha-cat-groups: #1d4ed8;
@@ -304,10 +304,10 @@
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.55);
 }
 
-/* Result-adaptive outer surface tint driven by --c (no decorative geometry) */
+/* A solid stripe carries the result color; tinting the surface turns it muddy. */
 .nha-result-hero {
-  background-color: color-mix(in srgb, var(--c, var(--nha-hero-bg)) 16%, var(--nha-hero-bg));
-  border-bottom-color: color-mix(in srgb, var(--c, var(--nha-line)) 26%, var(--nha-line));
+  background-color: var(--nha-hero-bg);
+  border-top: 10px solid var(--c, var(--nha-line));
 }
 
 .nha-result-header {
@@ -380,11 +380,6 @@
 .nha-btn-danger:hover:not(:disabled) {
   background-color: var(--nha-danger-soft);
   color: var(--nha-danger);
-}
-
-.dark .nha-result-hero {
-  background-color: color-mix(in srgb, var(--c, var(--nha-hero-bg)) 24%, var(--nha-hero-bg));
-  border-bottom-color: color-mix(in oklab, var(--c, var(--nha-line)) 40%, var(--nha-line));
 }
 
 .dark .nha-result-header {

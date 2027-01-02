@@ -85,9 +85,9 @@ type ViewMode = 'slides' | 'full';
         <div class="h-2 w-full" [style.background]="topStripe()" aria-hidden="true"></div>
         <div class="max-w-[1200px] mx-auto px-5 sm:px-6 py-8 sm:py-11 space-y-5">
           @if (isPreviewMode()) {
-            <div class="rounded-xl bg-cat-axes-soft px-4 py-3 flex flex-wrap items-center justify-between gap-3 no-print">
+            <div class="rounded-xl nha-card px-4 py-3 flex flex-wrap items-center justify-between gap-3 no-print">
               <div class="text-xs sm:text-sm text-ink flex items-center gap-2 min-w-0">
-                <mat-icon translate="no" class="notranslate text-[18px]! w-[18px]! h-[18px]! leading-[18px]! text-cat-axes shrink-0">visibility</mat-icon>
+                <mat-icon translate="no" class="notranslate text-[18px]! w-[18px]! h-[18px]! leading-[18px]! text-ink shrink-0">visibility</mat-icon>
                 <span>
                   <strong>Live Draft Preview</strong> · {{ res.answeredCount }} / {{ res.totalQuestions }} answered (not saved to History yet)
                 </span>
@@ -174,11 +174,11 @@ type ViewMode = 'slides' | 'full';
                     <div class="text-xs text-hero-muted">Answer Match</div>
                   </div>
                   <div>
-                    <div class="font-display text-3xl font-bold text-cat-axes">{{ top.exactMatches }}/{{ top.evaluatedQuestions }}</div>
+                    <div class="font-display text-3xl font-bold text-hero-ink">{{ top.exactMatches }}/{{ top.evaluatedQuestions }}</div>
                     <div class="text-xs text-hero-muted">Exact Qs</div>
                   </div>
                   <div>
-                    <div class="font-display text-3xl font-bold text-cat-values">{{ derivedValues().length }}</div>
+                    <div class="font-display text-3xl font-bold text-hero-ink">{{ derivedValues().length }}</div>
                     <div class="text-xs text-hero-muted">Values</div>
                   </div>
                   <div>

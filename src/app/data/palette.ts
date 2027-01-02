@@ -35,7 +35,7 @@ export const GROUP_PALETTE: Readonly<Record<AxisGroup, GroupPaletteMeta>> = {
   Governance: {
     chapter: 'Governance',
     shortLabel: 'Governance',
-    color: '#1d4ed8',
+    color: '#3a4a92',
     icon: 'account_balance',
     summary: 'Authority, constitutional form, legal validity, and punitive response.',
     cssVar: 'var(--grp-governance)',
@@ -43,7 +43,7 @@ export const GROUP_PALETTE: Readonly<Record<AxisGroup, GroupPaletteMeta>> = {
   Economy: {
     chapter: 'Economy',
     shortLabel: 'Economy',
-    color: '#d97706',
+    color: '#d08a1f',
     icon: 'balance',
     summary: 'Ownership title, resource coordination, material parity, and labor.',
     cssVar: 'var(--grp-economy)',
@@ -51,7 +51,7 @@ export const GROUP_PALETTE: Readonly<Record<AxisGroup, GroupPaletteMeta>> = {
   Society: {
     chapter: 'Society',
     shortLabel: 'Society',
-    color: '#be123c',
+    color: '#b1303f',
     icon: 'groups',
     summary: 'Status ranking, group ontology, borders, and historical orientation.',
     cssVar: 'var(--grp-society)',
@@ -59,7 +59,7 @@ export const GROUP_PALETTE: Readonly<Record<AxisGroup, GroupPaletteMeta>> = {
   Ethics: {
     chapter: 'Ethics',
     shortLabel: 'Ethics',
-    color: '#6d28d9',
+    color: '#5b3a7a',
     icon: 'gavel',
     summary: 'Cultural scope, armed coercion, moral reality, and criteria of conduct.',
     cssVar: 'var(--grp-ethics)',
@@ -67,7 +67,7 @@ export const GROUP_PALETTE: Readonly<Record<AxisGroup, GroupPaletteMeta>> = {
   Philosophy: {
     chapter: 'Philosophy',
     shortLabel: 'Philosophy',
-    color: '#047857',
+    color: '#2e6b4f',
     icon: 'eco',
     summary: 'Knowledge bedrock, substrate of reality, ecology, and embodiment.',
     cssVar: 'var(--grp-philosophy)',
@@ -77,30 +77,30 @@ export const GROUP_PALETTE: Readonly<Record<AxisGroup, GroupPaletteMeta>> = {
 /** 20 unique historically grounded colors, one dedicated color per Axis. */
 export const AXIS_COLORS: Readonly<Record<AxisId, string>> = {
   // Governance (constitutional blues and judicial indigo)
-  sovereignty: '#1e3a8a',
-  polity: '#2563eb',
-  jurisprudence: '#0369a1',
-  penology: '#4338ca',
+  sovereignty: '#132557',
+  polity: '#3a4a92',
+  jurisprudence: '#2a5f7a',
+  penology: '#4a4a8a',
   // Economy (sovereign bronze, exchange orange, dividend gold, forge rust)
-  property: '#b45309',
-  allocation: '#ea580c',
-  distribution: '#ca8a04',
-  labor: '#c2410c',
+  property: '#7c3b1e',
+  allocation: '#b54e34',
+  distribution: '#d08a1f',
+  labor: '#a0522d',
   // Society (claret, solidarity crimson, maritime globe teal, ochre)
-  stratification: '#9f1239',
-  collectivity: '#e11d48',
-  territoriality: '#0e7490',
-  temporality: '#92400e',
+  stratification: '#8b2a3a',
+  collectivity: '#b1303f',
+  territoriality: '#1f4e79',
+  temporality: '#6b5a2a',
   // Ethics (pluralist violet, martial scarlet, moral amethyst, deontological purple)
-  acculturation: '#7c3aed',
-  coercion: '#b91c1c',
-  normativity: '#5b21b6',
-  axiology: '#9333ea',
+  acculturation: '#5b3a7a',
+  coercion: '#7a1f2a',
+  normativity: '#5a4a8a',
+  axiology: '#6a2c5c',
   // Philosophy (empirical teal, noetic indigo, forest biosphere, bio-cyan)
-  epistemology: '#0f766e',
-  metaphysics: '#4f46e5',
-  biosphere: '#15803d',
-  embodiment: '#0891b2',
+  epistemology: '#2e7d6b',
+  metaphysics: '#4a3a6a',
+  biosphere: '#427328',
+  embodiment: '#9e516e',
 };
 
 /**
@@ -109,26 +109,26 @@ export const AXIS_COLORS: Readonly<Record<AxisId, string>> = {
  * socialist red, libertarian gold, conservative navy, ecological green, UN sky blue).
  */
 export const POLE_COLORS: Readonly<Record<AxisId, PoleColorPair>> = {
-  sovereignty: {a: '#27272a', b: '#7e22ce'},
-  polity: {a: '#2563eb', b: '#991b1b'},
-  jurisprudence: {a: '#16a34a', b: '#1e3a8a'},
-  penology: {a: '#0d9488', b: '#dc2626'},
-  property: {a: '#dc2626', b: '#eab308'},
-  allocation: {a: '#e11d48', b: '#f59e0b'},
-  distribution: {a: '#e11d48', b: '#1d4ed8'},
-  labor: {a: '#7c3aed', b: '#d97706'},
-  stratification: {a: '#ec4899', b: '#78350f'},
-  collectivity: {a: '#ca8a04', b: '#be123c'},
-  territoriality: {a: '#b45309', b: '#0284c7'},
-  temporality: {a: '#1e3a8a', b: '#0891b2'},
-  acculturation: {a: '#c2410c', b: '#2563eb'},
-  coercion: {a: '#16a34a', b: '#991b1b'},
-  normativity: {a: '#475569', b: '#6d28d9'},
-  axiology: {a: '#0284c7', b: '#a21caf'},
-  epistemology: {a: '#0891b2', b: '#4338ca'},
-  metaphysics: {a: '#047857', b: '#7c3aed'},
-  biosphere: {a: '#15803d', b: '#ea580c'},
-  embodiment: {a: '#65a30d', b: '#0ea5e9'},
+  sovereignty: {a: '#26262b', b: '#5b3a7a'},
+  polity: {a: '#3a4a92', b: '#8b2a3a'},
+  jurisprudence: {a: '#2cc772', b: '#132557'},
+  penology: {a: '#2a5f7a', b: '#e10000'},
+  property: {a: '#e10000', b: '#f2c230'},
+  allocation: {a: '#f52539', b: '#ea910f'},
+  distribution: {a: '#f52539', b: '#3a4a92'},
+  labor: {a: '#5b3a7a', b: '#ea910f'},
+  stratification: {a: '#9e516e', b: '#7c3b1e'},
+  collectivity: {a: '#f2c230', b: '#8b2a3a'},
+  territoriality: {a: '#7c3b1e', b: '#4f9cea'},
+  temporality: {a: '#132557', b: '#2a5f7a'},
+  acculturation: {a: '#ea910f', b: '#3a4a92'},
+  coercion: {a: '#2cc772', b: '#8b2a3a'},
+  normativity: {a: '#26262b', b: '#5b3a7a'},
+  axiology: {a: '#4f9cea', b: '#9e516e'},
+  epistemology: {a: '#2a5f7a', b: '#3a4a92'},
+  metaphysics: {a: '#427328', b: '#5b3a7a'},
+  biosphere: {a: '#427328', b: '#ea910f'},
+  embodiment: {a: '#2e6b4f', b: '#4f9cea'},
 };
 
 interface Accent {
