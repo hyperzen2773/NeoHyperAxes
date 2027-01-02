@@ -44,23 +44,38 @@ const crownAndCross =
   `<path d="M232 226 H280 V280 H348 V328 H280 V460 H232 V328 H164 V280 H232 Z" fill="${WHITE}"/>` +
   `<path d="M108 206 L92 74 L174 136 L256 42 L338 136 L420 74 L404 206 Z" fill="${GOLD}"/>`;
 
+const horizontalBands = (top, middle, bottom) =>
+  bar(-80, -80, 672, 256, top) + bar(-80, 176, 672, 160, middle) + bar(-80, 336, 672, 256, bottom);
+
+const uniaBands = horizontalBands('#c2202f', BLACK, '#227a3d');
+
+const falangeFlag =
+  bar(-80, -80, 672, 672, '#c2202f') +
+  bar(126, -80, 260, 672, BLACK) +
+  `<g transform="translate(256 256) scale(0.62) translate(-256 -256)">${yokeAndArrows.replaceAll(WHITE, '#c2202f')}</g>`;
+
+const integralistFlag =
+  `<circle cx="256" cy="256" r="178" fill="${WHITE}"/>` +
+  `<g transform="translate(256 256) scale(0.7) translate(-256 -256)">${sigma.replaceAll(NAVY, BLACK)}</g>`;
+
 const imperialBands = bar(-80, -80, 672, 256, BLACK) + bar(-80, 176, 672, 160, WHITE) + bar(-80, 336, 672, 256, RED);
 
 export const EMBLEM_DESIGNS = [
   {id: 'golden-liberty', label: 'Crowned eagle', icon: 'eagle-emblem', disc: RED, fg: GOLD},
-  {id: 'social-democracy', label: 'Red rose', icon: 'rose', disc: ROSE, fg: WHITE},
   {id: 'christian-democracy', label: 'Church', icon: 'church', disc: ORANGE, fg: WHITE},
-  {id: 'anarcho-capitalism', label: 'Coins on black and gold', icon: 'two-coins', disc: OCHRE, half: BLACK, fg: WHITE},
-  {id: 'anarcho-syndicalism', label: 'Cog on red and black', icon: 'cog', disc: RED, half: BLACK, fg: WHITE},
+  {id: 'anarcho-capitalism', label: 'Black and gold flag', disc: '#f2b705', half: BLACK},
+  {id: 'anarcho-communism', label: 'Red and black flag', disc: '#c2202f', half: BLACK},
+  {id: 'christian-anarchism', label: 'White and black flag', disc: WHITE, half: BLACK},
+  {id: 'anarcho-syndicalism', label: 'Red and black flag', disc: '#c2202f', half: BLACK},
   {id: 'mycelial-mutualism', label: 'Mushroom cluster', icon: 'mushroom-gills', disc: ORANGE, half: BLACK, fg: WHITE},
-  {id: 'green-anarchism', label: 'Oak leaf on green and black', icon: 'oak-leaf', disc: GREEN, half: BLACK, fg: WHITE},
+  {id: 'green-anarchism', label: 'Green and black flag', disc: '#227a3d', half: BLACK},
   {id: 'classical-liberalism', label: 'Torch of liberty', icon: 'torch', disc: OCHRE, fg: BLACK},
   {id: 'neoliberalism', label: 'World market', icon: 'globe', disc: BLUE, fg: WHITE},
   {id: 'ujamaa', label: 'Village', icon: 'huts-village', disc: GREEN, fg: GOLD},
   {id: 'seasteading', label: 'Offshore platform', icon: 'oil-rig', disc: TEAL, fg: WHITE},
   {id: 'pirate-politics', label: 'Pirate flag', icon: 'pirate-flag', disc: PURPLE, fg: WHITE},
   {id: 'world-federalism', label: 'One world', icon: 'earth-africa-europe', disc: BLUE, fg: WHITE},
-  {id: 'pan-africanism', label: 'Africa', icon: 'africa', disc: BLACK, fg: GOLD},
+  {id: 'pan-africanism', label: 'UNIA red, black and green flag', art: uniaBands, disc: BLACK, bleed: true},
   {id: 'chartism', label: 'Charter scroll', icon: 'scroll-unfurled', disc: GREEN, fg: WHITE},
   {id: 'jacobinism', label: 'Phrygian cap', icon: 'phrygian-cap', disc: NAVY, fg: WHITE},
   {id: 'deep-ecology', label: 'Pine forest', icon: 'pine-tree', disc: GREEN, fg: WHITE},
@@ -72,9 +87,9 @@ export const EMBLEM_DESIGNS = [
   {id: 'lunar-commonwealth', label: 'Moon in orbit', icon: 'moon-orbit', disc: NAVY, fg: WHITE},
   {id: 'zapatismo', label: 'Red star on black', art: star, disc: BLACK},
   {id: 'italian-fascism', label: 'Fasces', art: fasces, disc: BLACK},
-  {id: 'falangism', label: 'Yoke and arrows', art: yokeAndArrows, disc: RED},
+  {id: 'falangism', label: 'Falange flag with yoke and arrows', art: falangeFlag, disc: BLACK, bleed: true},
   {id: 'legionarianism', label: 'Iron Guard cross', art: grid, disc: GREEN},
-  {id: 'brazilian-integralism', label: 'Integralist sigma', art: sigma, disc: WHITE},
+  {id: 'brazilian-integralism', label: 'Integralist flag', art: integralistFlag, disc: '#1f3f8f', bleed: true},
   {id: 'rexism', label: 'Crown and cross', art: crownAndCross, disc: RED},
   {id: 'national-socialism', label: 'Black, white and red bands', art: imperialBands, disc: BLACK, bleed: true},
 ];

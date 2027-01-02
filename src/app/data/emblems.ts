@@ -769,6 +769,20 @@ const VALUE_GLYPH_OVERRIDES: Readonly<Record<string, string>> = {
  * Every key is verified against live IDEOLOGIES IDs in validateEmblemRegistry().
  */
 const IDEOLOGY_GLYPH_OVERRIDES: Readonly<Record<string, string>> = {
+  'social-democracy': 'fist_rose',
+  'marxism': 'hammer_sickle',
+  'leninism': 'hammer_sickle',
+  'marxism-leninism': 'hammer_sickle',
+  'stalinism': 'hammer_sickle',
+  'mao-zedong-thought': 'hammer_sickle',
+  'trotskyism': 'red_star',
+  'luxemburgism': 'red_star',
+  'guevarism': 'red_star',
+  'insurrectionary-anarchism': 'circle_a',
+  'individualist-anarchism': 'circle_a',
+  'platformism': 'circle_a',
+  'bakuninism': 'circle_a',
+  'european-federalism': 'europe_flag',
   // Governance - Market Libertarian
   'lockean-constitutionalism': 'nbv_constitutional',
   'polycentric-arbitrationism': 'justice_scales',
@@ -1253,22 +1267,6 @@ export function getIdeologyEmblem(ideologyId: string): EmblemSpec {
       backdropHex: glyph.backdropHex,
     };
   }
-  if (ideology?.source === 'nbv') {
-    const glyph = resolveGlyph(ideology.iconKey && GLYPHS[ideology.iconKey] ? ideology.iconKey : 'nbv_na');
-    return {
-      id: ideologyId,
-      kind: 'ideology',
-      glyphKey: glyph.key,
-      title: ideology.iconKey && GLYPHS[ideology.iconKey] ? glyph.label : ideology.name,
-      origin: glyph.origin,
-      source: glyph.source,
-      license: glyph.license,
-      src: glyph.file,
-      style: glyph.style,
-      tone: glyph.tone,
-      backdropHex: glyph.backdropHex,
-    };
-  }
   const overrideKey = IDEOLOGY_GLYPH_OVERRIDES[ideologyId];
   if (overrideKey) {
     const glyph = resolveGlyph(overrideKey);
@@ -1287,6 +1285,22 @@ export function getIdeologyEmblem(ideologyId: string): EmblemSpec {
     };
   }
 
+  if (ideology?.source === 'nbv') {
+    const glyph = resolveGlyph(ideology.iconKey && GLYPHS[ideology.iconKey] ? ideology.iconKey : 'nbv_na');
+    return {
+      id: ideologyId,
+      kind: 'ideology',
+      glyphKey: glyph.key,
+      title: ideology.iconKey && GLYPHS[ideology.iconKey] ? glyph.label : ideology.name,
+      origin: glyph.origin,
+      source: glyph.source,
+      license: glyph.license,
+      src: glyph.file,
+      style: glyph.style,
+      tone: glyph.tone,
+      backdropHex: glyph.backdropHex,
+    };
+  }
   const keywordKey = ideology ? inferGlyphFromKeywords(ideology.id, ideology.name) : undefined;
   if (keywordKey) {
     const glyph = resolveGlyph(keywordKey);

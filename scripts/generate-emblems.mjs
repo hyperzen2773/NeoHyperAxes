@@ -12,6 +12,7 @@ const at = (n) => n.toFixed(5);
 
 function glyph({id, icon, art, fg}) {
   if (art) return art;
+  if (!icon) return '';
   if (!icons[icon]) throw new Error(`${id}: unknown game-icons glyph "${icon}"`);
   return icons[icon].body.replaceAll('currentColor', fg);
 }
