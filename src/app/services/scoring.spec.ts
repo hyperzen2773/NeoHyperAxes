@@ -687,12 +687,12 @@ describe('color accents', () => {
   });
 
   it.each([
-    ['anarcho-capitalism', '#f2b705'],
-    ['anarcho-syndicalism', '#d11f2a'],
-    ['green anarchism', '#2a9d46'],
-    ['mutualism', '#ef7d00'],
-    ['social democracy', '#e23d68'],
-    ['national conservatism', '#1456a8'],
+    ['anarcho-capitalism', '#f4d527'],
+    ['anarcho-syndicalism', '#e10000'],
+    ['green anarchism', '#2cc772'],
+    ['mutualism', '#ea910f'],
+    ['social democracy', '#f52539'],
+    ['national conservatism', '#132557'],
   ])('resolves %s to its tradition color', (name, color) => {
     expect(findTradition(name)?.primary).toBe(color);
   });

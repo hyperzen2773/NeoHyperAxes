@@ -88,8 +88,8 @@ const DARK_PALETTE: CardThemePalette = {
   valuesAccent: '#34D399',
 };
 
-const FONT_DISPLAY = '"Plus Jakarta Sans", system-ui, -apple-system, sans-serif';
-const FONT_BODY = '"DM Sans", system-ui, -apple-system, sans-serif';
+const FONT_DISPLAY = '"Quicksand", system-ui, -apple-system, sans-serif';
+const FONT_BODY = '"Nunito", system-ui, -apple-system, sans-serif';
 const FONT_MONO = '"IBM Plex Mono", ui-monospace, SFMono-Regular, monospace';
 
 interface CardContext {
@@ -164,14 +164,14 @@ export async function downloadProfileCardPng(
   try {
     if (document.fonts) {
       await Promise.allSettled([
-        document.fonts.load('500 14px "Plus Jakarta Sans"'),
-        document.fonts.load('600 14px "Plus Jakarta Sans"'),
-        document.fonts.load('700 14px "Plus Jakarta Sans"'),
-        document.fonts.load('800 36px "Plus Jakarta Sans"'),
-        document.fonts.load('400 12px "DM Sans"'),
-        document.fonts.load('500 12px "DM Sans"'),
-        document.fonts.load('600 13px "DM Sans"'),
-        document.fonts.load('700 13px "DM Sans"'),
+        document.fonts.load('500 14px "Quicksand"'),
+        document.fonts.load('600 14px "Quicksand"'),
+        document.fonts.load('700 14px "Quicksand"'),
+        document.fonts.load('800 36px "Quicksand"'),
+        document.fonts.load('400 12px "Nunito"'),
+        document.fonts.load('500 12px "Nunito"'),
+        document.fonts.load('600 13px "Nunito"'),
+        document.fonts.load('700 13px "Nunito"'),
         document.fonts.load('400 12px "IBM Plex Mono"'),
         document.fonts.load('500 12px "IBM Plex Mono"'),
         document.fonts.load('600 13px "IBM Plex Mono"'),

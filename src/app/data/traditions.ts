@@ -17,10 +17,10 @@ const ANARCHIST = 'https://en.wikipedia.org/wiki/Anarchist_symbolism';
 const RED_BLACK = 'https://en.wikipedia.org/wiki/Red_and_black_flag';
 const BLACK_YELLOW = 'https://en.wikipedia.org/wiki/Black_and_yellow_flag';
 
-const BLACK = '#1c1c1f';
-const RED = '#d11f2a';
-const GOLD = '#f2b705';
-const GREEN = '#2a9d46';
+const BLACK = '#000000';
+const RED = '#e10000';
+const GOLD = '#f4d527';
+const GREEN = '#2cc772';
 
 /** Order matters: compound schools come before the broad family they belong to. */
 export const TRADITIONS = {
@@ -49,7 +49,7 @@ export const TRADITIONS = {
     keywords: ['anarcho-monarch', 'anarcho monarch'],
   },
   mutualism: {
-    primary: '#ef7d00', secondary: BLACK, basis: 'online', source: ANARCHIST,
+    primary: '#ea910f', secondary: BLACK, basis: 'online', source: ANARCHIST,
     keywords: ['mutualis', 'proudhon'],
   },
   ecology: {
@@ -61,11 +61,11 @@ export const TRADITIONS = {
     keywords: ['islam'],
   },
   christianDemocracy: {
-    primary: '#ef7d00', basis: 'historical', source: COLOUR,
+    primary: '#ea910f', basis: 'historical', source: COLOUR,
     keywords: ['christian democ', 'christian-democ', 'distribut', 'personalis'],
   },
   socialDemocracy: {
-    primary: '#e23d68', basis: 'historical', source: COLOUR,
+    primary: '#f52539', basis: 'historical', source: COLOUR,
     keywords: ['social democr', 'social-democr', 'nordic', 'welfare', 'fabian', 'keynes', 'beveridge', 'bernstein', 'rhine', 'social market', 'reformis'],
   },
   socialism: {
@@ -89,7 +89,7 @@ export const TRADITIONS = {
     keywords: ['monarch', 'royal', 'legitimis', 'tory', 'feudal', 'aristocr', 'chivalr'],
   },
   conservatism: {
-    primary: '#1456a8', basis: 'historical', source: COLOUR,
+    primary: '#132557', basis: 'historical', source: COLOUR,
     keywords: ['conservati', 'tradition', 'burke', 'paleoconserv'],
   },
   pacifism: {
@@ -101,7 +101,7 @@ export const TRADITIONS = {
     keywords: ['femin', 'suffrag'],
   },
   internationalism: {
-    primary: '#4a90d9', basis: 'historical', source: COLOUR,
+    primary: '#4f9cea', basis: 'historical', source: COLOUR,
     keywords: ['cosmopolit', 'world federal', 'globalis', 'internationalis', 'supranational', 'un-charter'],
   },
   liberalism: {
