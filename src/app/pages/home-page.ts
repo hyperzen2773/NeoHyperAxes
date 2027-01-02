@@ -20,7 +20,9 @@ import {
   CATEGORY_COLORS,
   DEFAULT_FALLBACK_INK,
   getAxisColor,
+  getAccentStripe,
   getIdeologyColor,
+  inkOn,
   getPoleColor,
 } from '../data/palette';
 import {AxisId, ResultSnapshot} from '../data/models';
@@ -139,6 +141,7 @@ import {copySnapshotShareLink, formatDateShort, formatDateTime} from '../utils/f
                     type="button"
                     class="mt-5 w-full nha-btn nha-btn-primary"
                     [style.--c]="latestAccent()"
+                    [style.--on]="latestInk()"
                     (click)="startCustomQuiz()"
                   >
                     <span>Start Quiz</span>
@@ -183,7 +186,7 @@ import {copySnapshotShareLink, formatDateShort, formatDateTime} from '../utils/f
             <div class="space-y-5">
               @for (item of resultCards(); track item.id) {
                 <article class="nha-card rounded-2xl overflow-hidden">
-                  <div class="h-1 w-full" [style.background-color]="item.accent" aria-hidden="true"></div>
+                  <div class="h-1 w-full" [style.background]="item.stripe" aria-hidden="true"></div>
                   <div class="grid grid-cols-1 lg:grid-cols-12">
                     <div class="lg:col-span-5 p-6 sm:p-7 flex flex-col justify-between border-b lg:border-b-0 lg:border-r border-hairline">
                       <div>
@@ -223,6 +226,7 @@ import {copySnapshotShareLink, formatDateShort, formatDateTime} from '../utils/f
                           type="button"
                           class="nha-btn nha-btn-primary"
                           [style.--c]="item.accent"
+                          [style.--on]="item.ink"
                           (click)="openResult(item.id)"
                         >
                           <span>View Full Results</span>
@@ -267,7 +271,7 @@ import {copySnapshotShareLink, formatDateShort, formatDateTime} from '../utils/f
                         @for (entry of item.allAxes; track entry.axisId) {
                           <div class="space-y-1">
                             <div class="flex items-baseline justify-between gap-1 text-[11px] tabular-nums">
-                              <span class="truncate min-w-0 font-medium" [style.color]="entry.answered ? entry.axisColor : null" [class.text-ink-muted]="!entry.answered">
+                              <span class="truncate min-w-0 font-medium" [style.--c]="entry.axisColor" [class]="entry.answered ? 'nha-tint-text' : 'text-ink-muted'">
                                 {{ entry.name }}
                               </span>
                               <span
@@ -468,6 +472,11 @@ export class HomePage {
     return cards.length > 0 ? cards[0].accent : null;
   });
 
+  readonly latestInk = computed(() => {
+    const accent = this.latestAccent();
+    return accent ? inkOn(accent) : null;
+  });
+
   readonly countInsight = computed(() => {
     const n = this.selectedCount();
     if (n < 10) {
@@ -531,6 +540,10 @@ export class HomePage {
         topEmblem: top ? getIdeologyEmblem(top.ideology.id) : null,
         family: top ? top.ideology.family : '20-Axis Summary',
         accent: top ? getIdeologyColor(top.ideology.id) : DEFAULT_FALLBACK_INK,
+        ink: inkOn(top ? getIdeologyColor(top.ideology.id) : DEFAULT_FALLBACK_INK),
+        stripe: top
+          ? getAccentStripe(top.ideology.id, getIdeologyColor(top.ideology.id))
+          : DEFAULT_FALLBACK_INK,
         similarity: top ? top.similarity : 0,
         derivedCount: derived.length,
         confidenceLevel: confidence.level,

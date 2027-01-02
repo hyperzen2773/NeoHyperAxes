@@ -9,33 +9,33 @@
 :root {
   color-scheme: light;
 
-  --nha-masthead: #ffffff;
+  --nha-masthead: #f4f4f6;
   --nha-masthead-hover: #f1f1f2;
   --nha-masthead-ink: #111111;
   --nha-masthead-muted: #5e5e63;
   --nha-masthead-accent: #111111;
 
-  --nha-hero-bg: #ffffff;
+  --nha-hero-bg: #f4f4f6;
   --nha-hero-ink: #111111;
   --nha-hero-muted: #525256;
 
-  --nha-brand: #111111;
+  --nha-brand: #18181b;
   --nha-brand-soft: #efefef;
   --nha-brand-ink: #ffffff;
 
   /* Vibrant solid data colors for neutral A/B indicators */
-  --nha-pole-a: #0284c7;
+  --nha-pole-a: #0369a1;
   --nha-pole-a-soft: #e0f2fe;
-  --nha-pole-b: #e11d48;
+  --nha-pole-b: #be123c;
   --nha-pole-b-soft: #ffe4e6;
 
   --nha-canvas: #f4f4f6;
   --nha-paper: #ffffff;
-  --nha-sand: #ebedf0;
-  --nha-line: #e2e4e9;
-  --nha-ink: #0f1014;
-  --nha-ink-2: #24262c;
-  --nha-muted: #555862;
+  --nha-sand: #e4e4e7;
+  --nha-line: #e4e4e7;
+  --nha-ink: #18181b;
+  --nha-ink-2: #27272a;
+  --nha-muted: #5f5f68;
   --nha-faint: #727682;
 
   /* 5 Group tones synced with src/app/data/palette.ts */
@@ -52,7 +52,7 @@
   --nha-cat-axes-soft: #ede9fe;
   --nha-cat-values: #047857;
   --nha-cat-values-soft: #d1fae5;
-  --nha-cat-ideologies: #d97706;
+  --nha-cat-ideologies: #b45309;
   --nha-cat-ideologies-soft: #fef3c7;
   --nha-cat-pole: #be123c;
   --nha-cat-pole-soft: #ffe4e6;
@@ -65,33 +65,33 @@
 .dark {
   color-scheme: dark;
 
-  --nha-masthead: #0a0a0b;
+  --nha-masthead: #18181b;
   --nha-masthead-hover: #1b1b1e;
   --nha-masthead-ink: #f4f4f5;
   --nha-masthead-muted: #8f8f96;
   --nha-masthead-accent: #f4f4f5;
 
-  --nha-hero-bg: #0a0a0b;
+  --nha-hero-bg: #18181b;
   --nha-hero-ink: #f4f4f5;
   --nha-hero-muted: #9a9aa2;
 
   --nha-brand: #f4f4f5;
   --nha-brand-soft: #222226;
-  --nha-brand-ink: #0a0a0b;
+  --nha-brand-ink: #18181b;
 
   --nha-pole-a: #38bdf8;
   --nha-pole-a-soft: #0c2638;
   --nha-pole-b: #fb7185;
   --nha-pole-b-soft: #361320;
 
-  --nha-canvas: #0b0c10;
-  --nha-paper: #14161c;
-  --nha-sand: #20232c;
-  --nha-line: #292d38;
-  --nha-ink: #f4f5f7;
-  --nha-ink-2: #d6d9e0;
-  --nha-muted: #9aa0ad;
-  --nha-faint: #6f7685;
+  --nha-canvas: #18181b;
+  --nha-paper: #27272a;
+  --nha-sand: #3f3f46;
+  --nha-line: #3f3f46;
+  --nha-ink: #f4f4f5;
+  --nha-ink-2: #d4d4d8;
+  --nha-muted: #a1a1aa;
+  --nha-faint: #8b8b94;
 
   /* 5 Category scale tokens vivid and legible on dark surfaces */
   --nha-cat-groups: #38bdf8;
@@ -152,8 +152,11 @@
   --color-ink-muted: var(--nha-muted);
   --color-ink-faint: var(--nha-faint);
 
-  --font-display: 'Plus Jakarta Sans', ui-sans-serif, system-ui, sans-serif;
-  --font-sans: 'DM Sans', ui-sans-serif, system-ui, sans-serif;
+  --font-display: 'Quicksand', 'Nunito', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: 'Nunito', ui-sans-serif, system-ui, sans-serif;
+
+  --radius-xl: 0.875rem;
+  --radius-2xl: 1.75rem;
   --font-mono: 'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 }
 
@@ -195,7 +198,12 @@
 /* Uniform minimal borderless editorial surface - identical across every page */
 .nha-card {
   background-color: var(--nha-paper);
-  border: 0;
+  border: 1px solid color-mix(in srgb, var(--nha-ink) 6%, transparent);
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.06);
+}
+
+.dark .nha-card {
+  box-shadow: 0 10px 40px rgba(0, 0, 0, 0.4);
 }
 
 /* Subtle tinted data surface driven by per-item CSS var --c */
@@ -205,19 +213,20 @@
 }
 
 .nha-tint-text {
-  color: var(--c, var(--nha-brand));
+  color: var(--nha-ink);
 }
 
 .nha-tint-chip {
-  background-color: color-mix(in srgb, var(--c, var(--nha-brand)) 13%, var(--nha-paper));
+  background-color: var(--c, var(--nha-sand));
   border: 0;
-  color: var(--c, var(--nha-brand));
+  /* Picks black or white from the fill lightness. */
+  color: oklch(from var(--c, var(--nha-sand)) clamp(0, (0.65 - l) * 1000, 1) 0 0);
 }
 
 .nha-tint-chip-active {
   background-color: var(--c, var(--nha-brand));
   border: 0;
-  color: #ffffff;
+  color: var(--on, #ffffff);
 }
 
 /* Unified metadata typography across Home, Quiz, Results, Data, and History */
@@ -297,7 +306,7 @@
 
 /* Result-adaptive outer surface tint driven by --c (no decorative geometry) */
 .nha-result-hero {
-  background-color: color-mix(in srgb, var(--c, var(--nha-hero-bg)) 6%, var(--nha-hero-bg));
+  background-color: color-mix(in srgb, var(--c, var(--nha-hero-bg)) 16%, var(--nha-hero-bg));
   border-bottom-color: color-mix(in srgb, var(--c, var(--nha-line)) 26%, var(--nha-line));
 }
 
@@ -337,7 +346,8 @@
 
 .nha-btn-primary {
   background-color: var(--c, var(--nha-brand));
-  color: #ffffff;
+  color: var(--on, var(--nha-brand-ink));
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--nha-ink) 18%, transparent);
 }
 
 .nha-btn-primary:hover:not(:disabled) {
@@ -373,7 +383,7 @@
 }
 
 .dark .nha-result-hero {
-  background-color: color-mix(in srgb, var(--c, var(--nha-hero-bg)) 14%, var(--nha-hero-bg));
+  background-color: color-mix(in srgb, var(--c, var(--nha-hero-bg)) 24%, var(--nha-hero-bg));
   border-bottom-color: color-mix(in oklab, var(--c, var(--nha-line)) 40%, var(--nha-line));
 }
 
@@ -383,15 +393,6 @@
 
 .dark .nha-tint-card {
   background-color: color-mix(in srgb, var(--c, var(--nha-brand)) 18%, var(--nha-paper));
-}
-
-.dark .nha-tint-text {
-  color: color-mix(in oklab, var(--c, var(--nha-brand)) 74%, white);
-}
-
-.dark .nha-tint-chip {
-  background-color: color-mix(in srgb, var(--c, var(--nha-brand)) 24%, var(--nha-paper));
-  color: color-mix(in oklab, var(--c, var(--nha-brand)) 76%, white);
 }
 
 /* Right-side slide-in navigation drawer */

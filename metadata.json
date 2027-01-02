@@ -1,6 +1,6 @@
 {
   "name": "NeoHyperAxes",
-  "description": "A 20-axis cross-disciplinary ideology archive with custom 1–120 adaptive 'What is...?' tests, strict single-axis scoping, 120 derived values, and 360 ideologies.",
+  "description": "A 20-axis cross-disciplinary ideology archive with custom 1–120 adaptive 'What is...?' tests, strict single-axis scoping, derived values, and ideologies.",
   "requestFramePermissions": [],
   "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
 }

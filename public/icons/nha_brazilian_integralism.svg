@@ -1,0 +1,6 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000" viewBox="0 0 264.58333 264.58333" role="img" aria-label="Integralist flag">
+  <g transform="translate(6.9125 6.9125) scale(0.48976238)">
+    <circle cx="256" cy="256" r="256" fill="#000000"/><circle cx="256" cy="256" r="244" fill="#ffffff"/><circle cx="256" cy="256" r="232" fill="#1f3f8f"/><clipPath id="field"><circle cx="256" cy="256" r="232"/></clipPath><g clip-path="url(#field)"><circle cx="256" cy="256" r="178" fill="#ffffff"/><g transform="translate(256 256) scale(0.7) translate(-256 -256)"><path d="M128 72 H390 V158 H362 Q352 118 300 118 H212 L300 252 L206 394 H310 Q362 394 374 350 H402 L390 440 H122 V420 L236 258 L128 94 Z" fill="#29292b"/></g></g>
+  </g>
+  <circle cx="132.29167" cy="132.29167" r="125.37917" fill="none" stroke="#000000" stroke-width="5.29167"/>
+</svg>

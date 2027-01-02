@@ -12,7 +12,7 @@ import {
 } from '@angular/core';
 import {RouterLink, RouterLinkActive, RouterOutlet} from '@angular/router';
 import {MatIconModule} from '@angular/material/icon';
-import {getIdeologyColor} from './data/palette';
+import {getIdeologyColor, inkOn} from './data/palette';
 import {DeckNavState} from './services/deck-nav';
 import {QuizStore} from './services/quiz-store';
 import {matchIdeologies} from './services/scoring';
@@ -60,6 +60,12 @@ export class App {
     if (!res) return null;
     const top = matchIdeologies(res)[0];
     return top ? getIdeologyColor(top.ideology.id) : null;
+  });
+
+  readonly logoInk = computed(() => {
+    const accent = this.resultAccent();
+    if (accent) return inkOn(accent);
+    return this.theme.mode() === 'dark' ? '#0a0a0b' : '#ffffff';
   });
 
   toggleMenu(): void {

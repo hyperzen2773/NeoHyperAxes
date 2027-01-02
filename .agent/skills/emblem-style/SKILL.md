@@ -43,6 +43,10 @@ When adding or updating a Wikimedia Commons SVG:
 - **`src/app/components/emblem-icon.ts`**: Render every emblem identically full-bleed inside a circular mask (`rounded-full overflow-hidden`, `w-full h-full object-cover`, transparent background, no conditional border or padding by `style`). Apply `shadow-2xs` only when `size() >= 24`. Group and Axis UI badges use matching circular medallion discs (`rounded-full ring-2 ring-white/90 dark:ring-black/50`).
 - **`src/app/services/profile-card-export.ts`**: In `drawMedallionBadge()`, clip to a circle, draw the SVG full-bleed, and stroke a single subtle hairline rim (`rgba(15,16,20,0.12)`, `lineWidth = Math.max(0.75, diameter * 0.03)`). Do not reintroduce dark/white double rims or `backdropHex` fills.
 
+## Original Medallions
+
+`nha_*.svg` files are generated. Edit `scripts/emblem-designs.mjs`, run `node scripts/generate-emblems.mjs`, and never edit the output by hand.
+
 ## 5. Verification Command
 
 Run from the workspace root to confirm all SVGs match the medallion standard:

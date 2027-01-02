@@ -34,18 +34,11 @@ export class Theme {
   }
 
   private hydrate(): void {
-    let initial: ThemeMode = 'light';
+    let initial: ThemeMode = 'dark';
     try {
-      const saved = localStorage.getItem(THEME_KEY);
-      if (saved === 'dark' || saved === 'light') {
-        initial = saved;
-      } else if (window.matchMedia?.('(prefers-color-scheme: dark)').matches) {
-        initial = 'dark';
-      }
+      if (localStorage.getItem(THEME_KEY) === 'light') initial = 'light';
     } catch {
-      if (window.matchMedia?.('(prefers-color-scheme: dark)').matches) {
-        initial = 'dark';
-      }
+      // Restricted storage keeps the default theme.
     }
     this.mode.set(initial);
     document.documentElement.classList.toggle('dark', initial === 'dark');
