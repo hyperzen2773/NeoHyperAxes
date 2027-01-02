@@ -5,10 +5,7 @@ import {EMBLEM_DESIGNS} from './emblem-designs.mjs';
 
 const {icons} = createRequire(import.meta.url)('@iconify-json/game-icons/icons.json');
 
-const C = 132.29167;
-const R = 125.37917;
-const EDGE = R * Math.SQRT1_2;
-const at = (n) => n.toFixed(5);
+const GOLD = '#f2c230';
 
 function glyph({id, icon, art, fg}) {
   if (art) return art;
@@ -17,22 +14,33 @@ function glyph({id, icon, art, fg}) {
   return icons[icon].body.replaceAll('currentColor', fg);
 }
 
-for (const design of EMBLEM_DESIGNS) {
-  const {id, label, disc, half, bleed} = design;
+const disk = (r, fill) => `<circle cx="256" cy="256" r="${r}" fill="${fill}"/>`;
+
+// Ring recipes copied from NeoBetterValues badges, on its 512x512 canvas.
+function badge(design) {
+  const {disc, half, bleed, fg} = design;
+  const gold = fg === GOLD;
+  const inner = gold ? 238 : 232;
+  const rings = gold ? disk(256, GOLD) : disk(256, '#000000') + disk(244, '#ffffff');
   const split = half
-    ? `\n  <path d="M ${at(C + EDGE)} ${at(C - EDGE)} A ${R} ${R} 0 0 1 ${at(C - EDGE)} ${at(C + EDGE)} Z" fill="${half}"/>`
+    ? `<path d="M ${256 + inner * Math.SQRT1_2} ${256 - inner * Math.SQRT1_2} A ${inner} ${inner} 0 0 1 ${256 - inner * Math.SQRT1_2} ${256 + inner * Math.SQRT1_2} Z" fill="${half}"/>`
     : '';
-  const field = bleed
-    ? `<clipPath id="field"><circle cx="${C}" cy="${C}" r="${R}"/></clipPath>
-  <g clip-path="url(#field)"><g transform="translate(6.91250 6.91250) scale(0.48976)">${glyph(design)}</g></g>`
-    : `<g transform="translate(52.29167 52.29167) scale(0.31250)">${glyph(design)}</g>`;
+  const body = bleed
+    ? `<clipPath id="field"><circle cx="256" cy="256" r="${inner}"/></clipPath><g clip-path="url(#field)">${glyph(design)}</g>`
+    : `<g transform="translate(106 106) scale(0.5859)">${glyph(design)}</g>`;
+  return {ring: gold ? GOLD : '#000000', svg: rings + disk(inner, disc) + split + body};
+}
+
+for (const design of EMBLEM_DESIGNS) {
+  const {id, label} = design;
+  const {ring, svg} = badge(design);
   writeFileSync(
     `public/icons/nha_${id.replaceAll('-', '_')}.svg`,
     `<svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000" viewBox="0 0 264.58333 264.58333" role="img" aria-label="${label}">
-  <circle cx="${C}" cy="${C}" r="${R}" fill="${disc}"/>${split}
-  ${field}
-  <circle cx="${C}" cy="${C}" r="117" fill="none" stroke="#f7f4ec" stroke-width="5.29167"/>
-  <circle cx="${C}" cy="${C}" r="${R}" fill="none" stroke="#111113" stroke-width="5.29167"/>
+  <g transform="translate(6.9125 6.9125) scale(0.48976238)">
+    ${svg}
+  </g>
+  <circle cx="132.29167" cy="132.29167" r="125.37917" fill="none" stroke="${ring}" stroke-width="5.29167"/>
 </svg>
 `,
   );

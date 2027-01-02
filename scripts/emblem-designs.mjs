@@ -1,18 +1,18 @@
 // NeoHyperAxes medallions in the NeoBetterValues badge language: a deep disc, a hard ring pair, one glyph.
 // `icon` names a Game-icons.net glyph; `art` is hand-drawn geometry on the same 512x512 field.
-const RED = '#8f1d2c';
-const BLACK = '#1f1f22';
-const NAVY = '#16284f';
-const BLUE = '#2f4586';
-const GREEN = '#1f5138';
-const BROWN = '#6f341b';
-const PURPLE = '#4e2f6b';
-const TEAL = '#14505a';
-const ROSE = '#a32648';
-const ORANGE = '#b45a0c';
-const OCHRE = '#a5780d';
-const WHITE = '#f7f4ec';
-const GOLD = '#f0c33c';
+const RED = '#8b2a3a';
+const BLACK = '#29292b';
+const NAVY = '#18284c';
+const BLUE = '#3a4a92';
+const GREEN = '#2e6b4f';
+const BROWN = '#7c3b1e';
+const PURPLE = '#5b3a7a';
+const TEAL = '#2a5f7a';
+const ROSE = '#9e516e';
+const ORANGE = '#b54e34';
+const OCHRE = '#6b5a2a';
+const WHITE = '#ffffff';
+const GOLD = '#f2c230';
 
 const rotate = (angle, body) => `<g transform="rotate(${angle} 256 256)">${body}</g>`;
 const bar = (x, y, w, h, fill) => `<rect x="${x}" y="${y}" width="${w}" height="${h}" fill="${fill}"/>`;
@@ -69,7 +69,7 @@ export const EMBLEM_DESIGNS = [
   {id: 'anarcho-syndicalism', label: 'Red and black flag', disc: '#c2202f', half: BLACK},
   {id: 'mycelial-mutualism', label: 'Mushroom cluster', icon: 'mushroom-gills', disc: ORANGE, half: BLACK, fg: WHITE},
   {id: 'green-anarchism', label: 'Green and black flag', disc: '#227a3d', half: BLACK},
-  {id: 'classical-liberalism', label: 'Torch of liberty', icon: 'torch', disc: OCHRE, fg: BLACK},
+  {id: 'classical-liberalism', label: 'Torch of liberty', icon: 'torch', disc: OCHRE, fg: WHITE},
   {id: 'neoliberalism', label: 'World market', icon: 'globe', disc: BLUE, fg: WHITE},
   {id: 'ujamaa', label: 'Village', icon: 'huts-village', disc: GREEN, fg: GOLD},
   {id: 'seasteading', label: 'Offshore platform', icon: 'oil-rig', disc: TEAL, fg: WHITE},

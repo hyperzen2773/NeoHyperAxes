@@ -1,7 +1,6 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="1000" height="1000" viewBox="0 0 264.58333 264.58333" role="img" aria-label="Black, white and red bands">
-  <circle cx="132.29167" cy="132.29167" r="125.37917" fill="#1f1f22"/>
-  <clipPath id="field"><circle cx="132.29167" cy="132.29167" r="125.37917"/></clipPath>
-  <g clip-path="url(#field)"><g transform="translate(6.91250 6.91250) scale(0.48976)"><rect x="-80" y="-80" width="672" height="256" fill="#1f1f22"/><rect x="-80" y="176" width="672" height="160" fill="#f7f4ec"/><rect x="-80" y="336" width="672" height="256" fill="#8f1d2c"/></g></g>
-  <circle cx="132.29167" cy="132.29167" r="117" fill="none" stroke="#f7f4ec" stroke-width="5.29167"/>
-  <circle cx="132.29167" cy="132.29167" r="125.37917" fill="none" stroke="#111113" stroke-width="5.29167"/>
+  <g transform="translate(6.9125 6.9125) scale(0.48976238)">
+    <circle cx="256" cy="256" r="256" fill="#000000"/><circle cx="256" cy="256" r="244" fill="#ffffff"/><circle cx="256" cy="256" r="232" fill="#29292b"/><clipPath id="field"><circle cx="256" cy="256" r="232"/></clipPath><g clip-path="url(#field)"><rect x="-80" y="-80" width="672" height="256" fill="#29292b"/><rect x="-80" y="176" width="672" height="160" fill="#ffffff"/><rect x="-80" y="336" width="672" height="256" fill="#8b2a3a"/></g>
+  </g>
+  <circle cx="132.29167" cy="132.29167" r="125.37917" fill="none" stroke="#000000" stroke-width="5.29167"/>
 </svg>
